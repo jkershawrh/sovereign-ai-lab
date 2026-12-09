@@ -87,7 +87,13 @@ jobs:
           bash -n infrastructure/oberon/deploy.sh
           bash -n scripts/run-pipeline.sh
           bash -n scripts/preflight-infra.sh
+          bash -n scripts/preflight-gateway.sh
           bash -n scripts/reset-infra.sh
+          bash -n scripts/seed-model.sh
+          bash -n scripts/reattest-cron.sh
           bash -n scripts/write-platform-proof.sh
           bash -n scripts/write-agent-registration.sh
           bash -n scripts/write-data-governance.sh
+          bash -n infra/tdx/attest.sh
+          bash -n infra/tdx/create-td.sh
+          bash -n infra/tdx/verify-quote.sh

@@ -58,7 +58,7 @@ check("Semantic router responds",
     lambda: httpx.get("http://localhost:8001/health", timeout=5).json()["status"] == "ok")
 
 check("OPA policies respond",
-    lambda: httpx.get("http://localhost:8181/health", timeout=5))
+    lambda: httpx.get("http://localhost:8181/health", timeout=5).raise_for_status())
 
 passed = sum(results)
 total = len(results)

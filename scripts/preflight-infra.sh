@@ -35,7 +35,7 @@ echo ""
 
 warn_check "TDX module loaded"       "dmesg 2>/dev/null | grep -qi tdx"
 warn_check "ITA_API_KEY set"          "[ -n '${ITA_API_KEY:-}' ]"
-check "Docker running"               "docker info"
+check "Container runtime up"         "docker info || podman info"
 check "Base model present"           "[ -d 'inference/models/granite-3.2-2b-instruct' ]"
 check "AIBOM present"                "[ -f 'model-lifecycle/aibom/sovereign-granite-2b.aibom.json' ]"
 check "Promotion decision present"   "[ -f 'model-lifecycle/promote/promotion-decision.json' ]"
