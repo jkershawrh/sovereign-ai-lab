@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jkershawrh/eval-cards/schemas/evalcard-receipt-v1.schema.json",
+  "title": "Evaluation-card notarization receipt v1",
+  "description": "Portable proof that an evaluation card's bytes were recorded in an append-only hash chain. Proves recording, not claim truth.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "card_sha256",
+    "correlation_id",
+    "entry_id",
+    "entry_hash",
+    "entry_type",
+    "chain_position",
+    "written_ts",
+    "input_hash",
+    "hash_version"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fabric.evalcard-receipt/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "card_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Card Sha256",
+      "type": "string"
+    },
+    "correlation_id": {
+      "minLength": 1,
+      "title": "Correlation Id",
+      "type": "string"
+    },
+    "entry_id": {
+      "minLength": 1,
+      "title": "Entry Id",
+      "type": "string"
+    },
+    "entry_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Entry Hash",
+      "type": "string"
+    },
+    "entry_type": {
+      "const": "fabric.evaluation-card.v1",
+      "title": "Entry Type",
+      "type": "string"
+    },
+    "chain_position": {
+      "minimum": 1,
+      "title": "Chain Position",
+      "type": "integer"
+    },
+    "written_ts": {
+      "minimum": 0,
+      "title": "Written Ts",
+      "type": "integer"
+    },
+    "input_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Hash",
+      "type": "string"
+    },
+    "hash_version": {
+      "minLength": 1,
+      "title": "Hash Version",
+      "type": "string"
+    }
+  }
+}
