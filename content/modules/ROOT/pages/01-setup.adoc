@@ -49,7 +49,7 @@ print(f'Status:  {r[\"status\"]}')
 "
 ----
 
-Expected: `sovereign-granite-3b-instruct` v1.0.0, status `production`.
+Expected: `sovereign-granite-2b-instruct` v1.0.0, status `production`.
 
 == Exercise 4: Check the ledger chain
 

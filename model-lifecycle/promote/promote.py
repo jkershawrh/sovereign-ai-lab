@@ -12,12 +12,12 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_LIFECYCLE_DIR = BASE_DIR.parent
 
 aibom = json.loads(
-    (MODEL_LIFECYCLE_DIR / "aibom" / "sovereign-granite-3b.aibom.json").read_text()
+    (MODEL_LIFECYCLE_DIR / "aibom" / "sovereign-granite-2b.aibom.json").read_text()
 )
 
 opa_input = {
     "input": {
-        "model_name": "sovereign-granite-3b-instruct",
+        "model_name": "sovereign-granite-2b-instruct",
         "aibom_present": True,
         "aibom_hash": aibom["provenance_hash"],
         "training_in_jurisdiction": aibom["model"]["adaptation"]["training_environment"]["in_jurisdiction"],
@@ -46,7 +46,7 @@ if not allowed:
     sys.exit(1)
 
 ledger_content = {
-    "model_name": "sovereign-granite-3b-instruct",
+    "model_name": "sovereign-granite-2b-instruct",
     "opa_decision": "allow",
     "aibom_hash": aibom["provenance_hash"],
     "benchmark_scores": {

@@ -35,7 +35,7 @@
     }
   },
   "config": {
-    "model": "sovereign-granite-3b",
+    "model": "sovereign-granite-2b",
     "device": "cpu",
     "dtype": "float32"
   }

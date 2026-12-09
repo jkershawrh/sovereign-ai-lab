@@ -1,4 +1,4 @@
-model: /models/granite-3.2-3b-instruct-q4
+model: /models/granite-3.2-2b-instruct
 device: cpu
 dtype: float32
 max_model_len: 4096

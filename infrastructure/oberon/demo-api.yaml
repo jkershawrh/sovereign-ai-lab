@@ -26,7 +26,7 @@ spec:
               cp /artifacts/attestation-report.json /workspace/infra/tdx/
               cp /artifacts/attestation-summary.txt /workspace/infra/tdx/
               cp /artifacts/td-config.json /workspace/infra/tdx/
-              cp /artifacts/sovereign-granite-3b.aibom.json /workspace/model-lifecycle/aibom/
+              cp /artifacts/sovereign-granite-2b.aibom.json /workspace/model-lifecycle/aibom/
               cp /artifacts/promotion-decision.json /workspace/model-lifecycle/promote/
               cp /artifacts/registry.json /workspace/model-lifecycle/registry/
               cp /profiles/* /workspace/experience/showroom/profiles/

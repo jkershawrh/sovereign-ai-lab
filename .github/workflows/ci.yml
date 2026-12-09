@@ -27,7 +27,7 @@ jobs:
 
       - name: JSON artifacts valid
         run: |
-          for f in model-lifecycle/aibom/sovereign-granite-3b.aibom.json \
+          for f in model-lifecycle/aibom/sovereign-granite-2b.aibom.json \
                    model-lifecycle/promote/promotion-decision.json \
                    model-lifecycle/registry/registry.json \
                    model-lifecycle/eval/output/results.json \

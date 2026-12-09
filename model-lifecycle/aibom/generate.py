@@ -69,7 +69,7 @@ if ATTESTATION_REPORT.exists():
 content = json.dumps(aibom, sort_keys=True).encode()
 aibom["provenance_hash"] = hashlib.sha256(content).hexdigest()
 
-output_path = BASE_DIR / "sovereign-granite-3b.aibom.json"
+output_path = BASE_DIR / "sovereign-granite-2b.aibom.json"
 output_path.write_text(json.dumps(aibom, indent=2) + "\n")
 print(f"AIBOM written. Provenance hash: {aibom['provenance_hash']}")
 
@@ -79,7 +79,7 @@ try:
         "entry_type": "model.aibom.registered",
         "agent_id": "model-lifecycle/aibom/generate.py",
         "content": json.dumps({
-            "model_name": "sovereign-granite-3b-instruct",
+            "model_name": "sovereign-granite-2b-instruct",
             "provenance_hash": aibom["provenance_hash"],
             "all_benchmarks_pass": aibom["model"]["evaluation"]["all_pass"],
         }),

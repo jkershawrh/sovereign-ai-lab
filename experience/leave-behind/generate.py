@@ -29,7 +29,7 @@ def load_profile(profile_id: str) -> dict:
 
 
 def load_aibom() -> dict:
-    path = ROOT / "model-lifecycle" / "aibom" / "sovereign-granite-3b.aibom.json"
+    path = ROOT / "model-lifecycle" / "aibom" / "sovereign-granite-2b.aibom.json"
     if not path.exists():
         return {}
     with open(path) as f:

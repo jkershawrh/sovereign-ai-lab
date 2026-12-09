@@ -93,7 +93,7 @@ results = {
         }
     },
     'config': {
-        'model': 'sovereign-granite-3b',
+        'model': 'sovereign-granite-2b',
         'device': 'cpu',
         'dtype': 'float32'
     }
@@ -128,7 +128,7 @@ echo "  Pipeline complete"
 echo "================================================================"
 echo ""
 echo "Artifacts:"
-ls -la model-lifecycle/aibom/sovereign-granite-3b.aibom.json 2>/dev/null || echo "  AIBOM: not found"
+ls -la model-lifecycle/aibom/sovereign-granite-2b.aibom.json 2>/dev/null || echo "  AIBOM: not found"
 ls -la model-lifecycle/promote/promotion-decision.json 2>/dev/null || echo "  Promotion: not found"
 ls -la model-lifecycle/registry/registry.json 2>/dev/null || echo "  Registry: not found"
 ls -la model-lifecycle/eval/output/results.json 2>/dev/null || echo "  Eval: not found"

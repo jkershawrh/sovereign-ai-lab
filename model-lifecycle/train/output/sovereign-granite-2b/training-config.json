@@ -1,0 +1,15 @@
+{
+  "status": "placeholder",
+  "method": "sft_lora",
+  "base_model": "ibm-granite/granite-3.2-2b-instruct",
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "target_modules": ["q_proj", "v_proj"],
+  "epochs": 1,
+  "max_seq_length": 512,
+  "note": "Pre-generated placeholder artifact - the pipeline will replace this with real LoRA training output when peft/transformers/datasets/trl/torch are installable. See model-lifecycle/train/run.sh.",
+  "commands_to_run": [
+    "pip install peft transformers datasets trl torch",
+    "cd model-lifecycle/train && bash run.sh"
+  ]
+}

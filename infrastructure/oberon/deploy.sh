@@ -117,7 +117,7 @@ SUMMARY
 TDCONFIG
   fi
 
-  cp "$REPO_ROOT/model-lifecycle/aibom/sovereign-granite-3b.aibom.json" "$artifacts/"
+  cp "$REPO_ROOT/model-lifecycle/aibom/sovereign-granite-2b.aibom.json" "$artifacts/"
   cp "$REPO_ROOT/model-lifecycle/promote/promotion-decision.json" "$artifacts/"
   cp "$REPO_ROOT/model-lifecycle/registry/registry.json" "$artifacts/"
 }

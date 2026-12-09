@@ -98,7 +98,7 @@ async def refresh_attestation():
 @app.get("/api/model/aibom")
 async def get_aibom():
     from pathlib import Path
-    path = Path(f"{WORKSPACE}/model-lifecycle/aibom/sovereign-granite-3b.aibom.json")
+    path = Path(f"{WORKSPACE}/model-lifecycle/aibom/sovereign-granite-2b.aibom.json")
     if not path.exists():
         raise HTTPException(404, "AIBOM not found. Run 'make pipeline' first.")
     return json.loads(path.read_text())

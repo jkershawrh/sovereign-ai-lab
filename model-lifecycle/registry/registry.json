@@ -2,7 +2,7 @@
   "name": "sovereign-granite-2b-instruct",
   "version": "1.0.0",
   "status": "production",
-  "aibom_path": "model-lifecycle/aibom/sovereign-granite-3b.aibom.json",
+  "aibom_path": "model-lifecycle/aibom/sovereign-granite-2b.aibom.json",
   "aibom_hash": "cca90cb67fd430ea4e922202edc3618fce82ec080cf0ab1f7ae1e1ea3171daa9",
   "promotion_ledger_hash": "offline-1e8c687a0918c085d6f22b6aaff4009fb360c9234d572a55c95b1d6c",
   "serving_endpoint": "http://localhost:9000/v1",
