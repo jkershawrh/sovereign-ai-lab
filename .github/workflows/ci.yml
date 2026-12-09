@@ -25,6 +25,11 @@ jobs:
       - name: Benchmark thresholds
         run: cd model-lifecycle/eval && python check-thresholds.py output/results.json
 
+      - name: Qualification runner tests (eval-cards integration)
+        run: |
+          pip install jsonschema
+          cd model-lifecycle/eval && python test_run_qualification.py
+
       - name: JSON artifacts valid
         run: |
           for f in model-lifecycle/aibom/sovereign-granite-2b.aibom.json \
