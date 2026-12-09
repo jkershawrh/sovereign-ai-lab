@@ -120,6 +120,14 @@ TDCONFIG
   cp "$REPO_ROOT/model-lifecycle/aibom/sovereign-granite-2b.aibom.json" "$artifacts/"
   cp "$REPO_ROOT/model-lifecycle/promote/promotion-decision.json" "$artifacts/"
   cp "$REPO_ROOT/model-lifecycle/registry/registry.json" "$artifacts/"
+
+  # Qualification evidence (eval-cards producer) — optional per-run
+  # artifacts; copied only when a real qualification produced them.
+  for artifact in evaluation-card.json evalcard-receipt.json; do
+    if [ -f "$REPO_ROOT/model-lifecycle/eval/output/$artifact" ]; then
+      cp "$REPO_ROOT/model-lifecycle/eval/output/$artifact" "$artifacts/"
+    fi
+  done
 }
 
 wait_for_conversion_job() {

@@ -49,12 +49,25 @@ echo "[3/6] Fine-tuning model on sovereign data..."
 echo "  Training stage complete"
 
 echo "[4/6] Evaluating fine-tuned model..."
-if [ -f "model-lifecycle/eval/output/results.json" ]; then
-  echo "  Using pre-generated evaluation results"
+# Real qualification first: repeated-trial runs against the served model,
+# producing an eval-cards evaluation card notarized into the ledger. If the
+# model endpoint is unreachable (or validation/notarization fails) we fall
+# back to the labeled placeholder fixtures — never to unrecorded numbers.
+python3 -c "import jsonschema" 2>/dev/null || pip install jsonschema --quiet 2>/dev/null || true
+EVAL_ENDPOINT="${EVAL_ENDPOINT:-http://localhost:8000}"
+QUALIFICATION_ARGS="--endpoint ${EVAL_ENDPOINT}"
+[ -n "${EVAL_K:-}" ] && QUALIFICATION_ARGS="$QUALIFICATION_ARGS -k ${EVAL_K}"
+[ -n "${EVAL_MAX_CASES:-}" ] && QUALIFICATION_ARGS="$QUALIFICATION_ARGS --max-cases ${EVAL_MAX_CASES}"
+
+if python3 model-lifecycle/eval/run_qualification.py $QUALIFICATION_ARGS; then
+  echo "  Qualification run complete — evaluation card + notarized receipt recorded"
 else
-  echo "  NOTE: lm-eval not available. Creating PLACEHOLDER results (labeled simulated: true)."
-  mkdir -p model-lifecycle/eval/output
-  python3 -c "
+  if [ -f "model-lifecycle/eval/output/results.json" ]; then
+    echo "  Using previously generated evaluation results"
+  else
+    echo "  NOTE: lm-eval not available. Creating PLACEHOLDER results (labeled simulated: true)."
+    mkdir -p model-lifecycle/eval/output
+    python3 -c "
 import json
 results = {
     'results': {
@@ -98,10 +111,11 @@ results = {
         'dtype': 'float32'
     },
     'simulated': True,
-    'note': 'Placeholder values — no benchmark runner executed. Plug a real lm-eval/measurement harness into model-lifecycle/eval to replace.'
+    'note': 'Placeholder values — no benchmark runner executed. Plug a real harness into model-lifecycle/eval to replace (run_qualification.py runs automatically when the model endpoint is reachable).'
 }
 json.dump(results, open('model-lifecycle/eval/output/results.json', 'w'), indent=2)
 "
+  fi
 fi
 (
   cd model-lifecycle/eval

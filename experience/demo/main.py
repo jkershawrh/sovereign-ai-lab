@@ -122,6 +122,24 @@ async def get_registry():
     return json.loads(path.read_text())
 
 
+@app.get("/api/model/evalcard")
+async def get_evalcard():
+    """Notarized qualification evidence (eval-cards producer output).
+
+    404 means no qualification run has produced a card in this workspace —
+    run 'make pipeline' with the model stack up."""
+    from pathlib import Path
+    card_path = Path(f"{WORKSPACE}/model-lifecycle/eval/output/evaluation-card.json")
+    if not card_path.exists():
+        raise HTTPException(404, "No evaluation card found. Run 'make pipeline' with the model stack up.")
+    card = json.loads(card_path.read_text())
+    receipt = None
+    receipt_path = Path(f"{WORKSPACE}/model-lifecycle/eval/output/evalcard-receipt.json")
+    if receipt_path.exists():
+        receipt = json.loads(receipt_path.read_text())
+    return {"card": card, "receipt": receipt}
+
+
 # ─── Inference routing ───────────────────────────────────────────────────────
 
 @app.post("/api/route")

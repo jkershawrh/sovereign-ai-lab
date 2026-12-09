@@ -101,6 +101,46 @@ export interface RegistryEntry {
   registered_at: string
 }
 
+export interface EvalCardSystem {
+  system_id: string
+  evidence_label: string
+  single_attempt_rate: { value: number; passed: number; total: number; wilson_95: [number, number] }
+  pass_at_k: { value: number; passed: number; total: number }
+  pass_all_k: { value: number; passed: number; total: number; k: number; wilson_95: [number, number] }
+  repetition: { trials_per_case: number; case_count: number; total_trials: number; incomplete_trials: number }
+  reliability_claimable: boolean
+  gates?: Record<string, string>
+  color?: string
+}
+
+export interface EvaluationCard {
+  schema_version: string
+  card_sha256: string
+  issued_at: string
+  mode: string
+  construct: { statement: string; metric: string; gaming_analysis: string; construct_sha256: string }
+  systems: EvalCardSystem[]
+  verdict: { color?: string; quality?: string; authorizes_execution: boolean }
+  limits: string
+}
+
+export interface EvalCardReceipt {
+  schema_version: string
+  card_sha256: string
+  entry_id: string
+  entry_hash: string
+  entry_type: string
+  chain_position: number
+  written_ts: number
+  input_hash: string
+  hash_version: string
+}
+
+export interface EvalCardData {
+  card: EvaluationCard
+  receipt: EvalCardReceipt | null
+}
+
 export interface RouteResult {
   route: string
   response?: string

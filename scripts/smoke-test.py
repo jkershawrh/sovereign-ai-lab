@@ -137,6 +137,24 @@ if registry:
     check("Registry status is production",
         lambda: registry["status"] == "production" or _raise(f"got {registry['status']}"))
 
+# Notarized qualification evidence — only present when a real
+# qualification run happened in this workspace.
+evalcard_r = httpx.get(f"{API}/api/model/evalcard", timeout=10)
+if evalcard_r.status_code == 200:
+    evalcard = check("GET /api/model/evalcard returned data", lambda: evalcard_r.json())
+    if evalcard:
+        card = evalcard.get("card", {})
+        receipt = evalcard.get("receipt")
+        check("Eval card has valid digest",
+            lambda: len(card.get("card_sha256", "")) == 64 or _raise("bad card digest"))
+        if receipt:
+            check("Eval card receipt present",
+                lambda: receipt.get("input_hash") == card.get("card_sha256")
+                    or _raise("receipt does not bind to the card"))
+else:
+    skip_check("GET /api/model/evalcard",
+        f"no qualification run in this deployment (HTTP {evalcard_r.status_code}); requires the model stack up during the pipeline")
+
 # ═══════════════════════════════════════════════════════════════════════════
 section("INFERENCE ROUTING (Demo Act 04)")
 # ═══════════════════════════════════════════════════════════════════════════

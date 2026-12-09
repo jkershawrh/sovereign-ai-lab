@@ -1,7 +1,7 @@
 import type {
   AttestationData, AIBOM, PromotionDecision, RegistryEntry,
   RouteResult, LedgerEntry, ChainVerification,
-  WriterSummary, JurisdictionProfile,
+  WriterSummary, JurisdictionProfile, EvalCardData,
 } from './types'
 
 const API = '/api'
@@ -26,6 +26,7 @@ export const api = {
     aibom: () => fetchJson<AIBOM>(`${API}/model/aibom`),
     promotion: () => fetchJson<PromotionDecision>(`${API}/model/promotion`),
     registry: () => fetchJson<RegistryEntry>(`${API}/model/registry`),
+    evalcard: () => fetchJson<EvalCardData>(`${API}/model/evalcard`),
   },
 
   route: (prompt: string, maxTokens = 200) =>

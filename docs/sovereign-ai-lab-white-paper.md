@@ -127,7 +127,7 @@ The lab is honest about the boundary between demonstration and production.
 | --- | --- | --- |
 | TDX attestation | Real on compatible dev-cluster-1 hardware, simulated elsewhere | Hardware-backed quote verification and policy-bound measurements |
 | Model training | Placeholder or pre-generated artifact path | Reproducible SFT or adaptation job with signed outputs |
-| Benchmarks | Demo gate fixtures with schema support | Independent benchmark harness and audited datasets |
+| Benchmarks | sovereign_policy_qa is measured by a real repeated-trial qualification that emits a notarized evaluation card when the pipeline runs against the live stack; the remaining benchmarks are labeled demo fixtures (`simulated: true`) | Independent benchmark harness, representative datasets, and red-team suites |
 | Ledger | Tamper-evident event chain | Availability, backup, key management, retention, and external audit integration |
 | Routes | Demo routes for frontend and API | TLS, auth, network policy, and environment-specific exposure rules |
 | Gateway controls | Representative Praxis, ContextForge, MCP path | Complete tool inventory, identity, least privilege, and monitoring |
@@ -138,7 +138,7 @@ The lab is honest about the boundary between demonstration and production.
 The next phase should focus on repeatability and evidence quality:
 
 1. Package the OpenShift deployment as Helm or Kustomize.
-2. Replace demo benchmark fixtures with real benchmark runners and datasets.
+2. Extend the qualification runner (sovereign_policy_qa today) to cover the remaining benchmark fixtures with representative datasets.
 3. Add signed artifact generation for AIBOM, promotion decisions, and registry entries.
 4. Bind OPA policy decisions to attested workload identity.
 5. Add network policy and route exposure profiles for demo, lab, and production modes.

@@ -70,6 +70,36 @@ if ATTESTATION_REPORT.exists():
 content = json.dumps(aibom, sort_keys=True).encode()
 aibom["provenance_hash"] = hashlib.sha256(content).hexdigest()
 
+# Bind the qualification's notarized evidence into the AIBOM when present —
+# the AIBOM then points at the evaluation card whose bytes are chained in
+# the ledger, closing the loop between "claim" and "recorded evidence".
+card_path = EVAL_DIR / "output" / "evaluation-card.json"
+receipt_path = EVAL_DIR / "output" / "evalcard-receipt.json"
+if card_path.exists():
+    eval_card = json.loads(card_path.read_text())
+    system = eval_card["systems"][0]
+    aibom["model"]["evaluation"]["eval_card"] = {
+        "card_sha256": eval_card["card_sha256"],
+        "evidence_label": system["evidence_label"],
+        "pass_all_k": system["pass_all_k"]["value"],
+        "single_attempt_rate": system["single_attempt_rate"]["value"],
+        "trials": system["repetition"]["total_trials"],
+        "reliability_claimable": system["reliability_claimable"],
+    }
+    if receipt_path.exists():
+        receipt = json.loads(receipt_path.read_text())
+        aibom["model"]["evaluation"]["eval_card"]["notarized"] = True
+        aibom["model"]["evaluation"]["eval_card"]["ledger_entry_hash"] = receipt["entry_hash"]
+        aibom["model"]["evaluation"]["eval_card"]["chain_position"] = receipt["chain_position"]
+    if isinstance(eval_results.get("provenance"), dict):
+        aibom["model"]["evaluation"]["provenance"] = eval_results["provenance"]
+    # The provenance hash covers the card binding, so recompute it.
+    content = json.dumps({k: v for k, v in aibom.items() if k != "provenance_hash"},
+                         sort_keys=True).encode()
+    aibom["provenance_hash"] = hashlib.sha256(content).hexdigest()
+    print("Evaluation card bound into AIBOM "
+          f"({eval_card['card_sha256'][:16]}...)")
+
 output_path = BASE_DIR / "sovereign-granite-2b.aibom.json"
 output_path.write_text(json.dumps(aibom, indent=2) + "\n")
 print(f"AIBOM written. Provenance hash: {aibom['provenance_hash']}")

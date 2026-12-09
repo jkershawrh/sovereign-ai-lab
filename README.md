@@ -106,6 +106,8 @@ make verify             # all three
 
 The model lifecycle benchmark gate is `model-lifecycle/eval/thresholds.json`. It covers foundation quality, sovereign policy QA, data residency QA, prompt-injection resistance, PII routing recall, AIBOM completeness, ledger proof integrity, and semantic-router latency.
 
+When the serving endpoint is reachable, `make pipeline` first runs a real repeated-trial qualification (`model-lifecycle/eval/run_qualification.py`): k live trials per case over the synthetic policy-QA suite with the source excerpt in context, deterministic disclosed grading, pass@k / pass-all-k reliability with Wilson 95% intervals, and an [eval-cards](https://github.com/jkershawrh/eval-cards) evaluation card (construct statement + gaming analysis, schemas pinned under `model-lifecycle/eval/schemas/`) notarized into the ledger via the are-immutable-ledger receipt contract. The measured `sovereign_policy_qa` value replaces its fixture entry in `results.json` — a measurement that fails the gate fails the gate. Without a reachable model the stage falls back to the labeled placeholder fixtures (`simulated: true`); nothing scores as measured that was not measured.
+
 ## Semantic Router Runtime
 
 The semantic router is configured by environment variables:
