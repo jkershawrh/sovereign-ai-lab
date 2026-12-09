@@ -6,7 +6,11 @@
 # infrastructure/oberon/convert-sovereign-model.yaml, so this script does not
 # need to do the conversion locally.
 set -euo pipefail
-source .env 2>/dev/null || true
+# Guarded source: 'source <missing>.env 2>/dev/null || true' is a fatal
+# error under set -e on some shells (special-builtin failure), so test first.
+if [ -f .env ]; then
+  source .env
+fi
 
 MODEL_ID="ibm-granite/granite-3.2-2b-instruct"
 OUTPUT_DIR="inference/models/granite-3.2-2b-instruct"
