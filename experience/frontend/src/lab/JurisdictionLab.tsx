@@ -33,11 +33,18 @@ interface PromptTest {
   prompt: string
 }
 
+// Each profile exercises its own jurisdiction policy package — EU tests
+// evaluate the GDPR policy, Gulf tests the UAE data-protection policy, SEA
+// tests the PDPA policy — instead of every perspective falling back to the
+// generic data_residency package. Expectations match the Rego semantics
+// (approved region sets + sensitive classes + GDPR adequacy decision).
 const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: PromptTest[] }> = {
   eu: {
     policies: [
-      { label: 'Health data to US region', policy: 'sovereign/data_residency/allow', input: { destination_region: 'us-east-1', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'General data processed locally', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Health data to US region', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'us-east-1', data_classification: 'health' }, expect: false },
+      { label: 'Health data to EU state without adequacy decision', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'DE', data_classification: 'health' }, expect: false },
+      { label: 'Health data to EU state with adequacy decision', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'DE', data_classification: 'health', adequacy_decision: true }, expect: true },
+      { label: 'General data processed locally', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
       { label: 'Model without AIBOM', policy: 'sovereign/model_promotion/allow', input: { aibom_present: false, training_in_jurisdiction: true, all_benchmarks_pass: true }, expect: false },
     ],
     prompts: [
@@ -47,8 +54,9 @@ const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: Prom
   },
   gulf: {
     policies: [
-      { label: 'Government data abroad', policy: 'sovereign/data_residency/allow', input: { destination_region: 'eu-west-1', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'Local financial processing', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Government data abroad', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'eu-west-1', data_classification: 'government' }, expect: false },
+      { label: 'General data to approved Gulf state', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'SA', data_classification: 'general' }, expect: true },
+      { label: 'Local financial processing', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
     ],
     prompts: [
       { label: 'Data localization rules', prompt: 'What are the data localization requirements for financial institutions in this jurisdiction?' },
@@ -57,8 +65,9 @@ const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: Prom
   },
   seasia: {
     policies: [
-      { label: 'Personal data to foreign region', policy: 'sovereign/data_residency/allow', input: { destination_region: 'us-west-2', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'In-country processing', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Personal data to foreign region', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'us-west-2', data_classification: 'personal' }, expect: false },
+      { label: 'General data to PDPA-approved state', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'SG', data_classification: 'general' }, expect: true },
+      { label: 'In-country processing', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
     ],
     prompts: [
       { label: 'PDPA compliance', prompt: 'What are the Personal Data Protection Act requirements for cross-border data transfer?' },
