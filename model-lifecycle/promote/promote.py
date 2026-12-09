@@ -15,10 +15,18 @@ aibom = json.loads(
     (MODEL_LIFECYCLE_DIR / "aibom" / "sovereign-granite-2b.aibom.json").read_text()
 )
 
+# Derive the gate inputs from the AIBOM itself instead of asserting them.
+MODEL_NAME = aibom["model"]["name"]
+AIBOM_PRESENT = bool(
+    aibom.get("provenance_hash")
+    and aibom.get("model", {}).get("evaluation")
+    and aibom.get("model", {}).get("adaptation")
+)
+
 opa_input = {
     "input": {
-        "model_name": "sovereign-granite-2b-instruct",
-        "aibom_present": True,
+        "model_name": MODEL_NAME,
+        "aibom_present": AIBOM_PRESENT,
         "aibom_hash": aibom["provenance_hash"],
         "training_in_jurisdiction": aibom["model"]["adaptation"]["training_environment"]["in_jurisdiction"],
         "all_benchmarks_pass": aibom["model"]["evaluation"]["all_pass"],
@@ -35,18 +43,19 @@ try:
     decision = r.json()
     allowed = decision.get("result", False)
 except Exception as e:
-    print(f"Warning: OPA not reachable ({e}). Using local evaluation.")
-    allowed = (
-        aibom["model"]["evaluation"]["all_pass"]
-        and aibom["model"]["adaptation"]["training_environment"]["in_jurisdiction"]
-    )
+    # Fail closed.  The OPA gate is the tamper-resistant check; falling back
+    # to a local read of the AIBOM's own claims would let anyone who can edit
+    # the AIBOM JSON promote a model with the policy engine down.
+    print(f"ERROR: OPA promotion gate not reachable ({e}).")
+    print("PROMOTION DENIED (fail closed). Start OPA and re-run the pipeline.")
+    sys.exit(1)
 
 if not allowed:
     print("PROMOTION DENIED")
     sys.exit(1)
 
 ledger_content = {
-    "model_name": "sovereign-granite-2b-instruct",
+    "model_name": MODEL_NAME,
     "opa_decision": "allow",
     "aibom_hash": aibom["provenance_hash"],
     "benchmark_scores": {
