@@ -25,12 +25,12 @@ Seven layers of sovereign AI running on a single Intel Xeon node:
 - TDX-enabled Intel Xeon (for real attestation; simulation mode works on any hardware)
 - Docker/Podman with compose support
 - Python 3.11+
-- Git with LFS
+- Git (submodules are included via `git clone --recurse-submodules` or `make up`)
 
 ### Local Simulation
 
 ```bash
-git clone https://github.com/sovereign-ai-lab/sovereign-ai-lab.git
+git clone --recurse-submodules https://github.com/jkershawrh/sovereign-ai-lab.git
 cd sovereign-ai-lab
 cp .env.example .env   # fill in ITA_API_KEY, HF_TOKEN
 make up                 # start postgres, ledger, OPA, vLLM, semantic router
@@ -39,9 +39,9 @@ make pipeline           # run model lifecycle pipeline
 make verify-infra       # verify core local infrastructure
 ```
 
-The local path is a simulation-oriented developer workflow. The full guided demo stack is the OpenShift/dev-cluster-1 deployment.
+The local path is a simulation-oriented developer workflow. The full guided demo stack is the OpenShift (Oberon) deployment.
 
-### Deploy to OpenShift (dev-cluster-1)
+### Deploy to OpenShift (Oberon)
 
 ```bash
 NS=sovereign-ai-lab make deploy-cluster
@@ -129,15 +129,16 @@ The lab supports five sovereignty perspectives:
 
 ## OPA Policies
 
-Seven deny-by-default Rego policies with full test coverage (30/30):
+Eight deny-by-default Rego policies with full test coverage (39/39):
 
 - `data-residency.rego` — generic data residency enforcement
 - `data-residency-gdpr.rego` — EU GDPR Article 44
 - `data-residency-gulf.rego` — Gulf data localization
 - `data-residency-seasia.rego` — PDPA cross-border rules
+- `data-storage.rego` — encryption-at-rest and in-jurisdiction storage required
 - `model-access.rego` — agent identity required
 - `model-promotion.rego` — AIBOM + jurisdiction + benchmarks
-- `agent-lifecycle.rego` — SPIFFE identity for agent actions
+- `agent-lifecycle.rego` — identity-gated agent actions (SPIFFE binding is future work; the policy currently requires a non-empty, non-`unknown` identity)
 
 ## Repository Structure
 
@@ -156,7 +157,7 @@ sovereign-ai-lab/
 │   ├── demo/                  # FastAPI demo API + 5 CLI scenarios
 │   ├── showroom/              # jurisdiction profiles (JSON)
 │   └── leave-behind/          # PDF generation
-├── infrastructure/dev-cluster-1/     # OpenShift k8s manifests
+├── infrastructure/oberon/        # OpenShift k8s manifests + deploy.sh
 ├── content/                   # Antora showroom content for RHDPS
 ├── scripts/                   # preflight, verify, pipeline, proof writers
 └── site.yml                   # Antora playbook for local preview
@@ -165,7 +166,7 @@ sovereign-ai-lab/
 ## Hardware
 
 Developed and tested on:
-- **dev-cluster-1** — Intel Xeon 6767P, 128 cores, 503 GiB RAM, TDX enabled
+- **Oberon (dev-cluster-1)** — Intel Xeon 6767P, 128 cores, 503 GiB RAM, TDX enabled
 - **Mac** — simulation mode (no TDX, no real attestation)
 
 ## License
