@@ -221,11 +221,40 @@ else
   echo "[8/12] Skipping OVMS deployment (MAAS mode)..."
 fi
 
+create_contextforge_secret() {
+  # ContextForge credentials live in a Secret, generated at deploy time
+  # (random values unless overridden). The manifest referenced committed
+  # literal secrets before.
+  if oc get secret contextforge-secrets -n "$NS" >/dev/null 2>&1; then
+    echo "  Secret contextforge-secrets already exists — keeping existing credentials"
+    return
+  fi
+  CONTEXTFORGE_ADMIN_PASSWORD="${CONTEXTFORGE_ADMIN_PASSWORD:-$(openssl rand -hex 16)}"
+  CONTEXTFORGE_JWT_SECRET="${CONTEXTFORGE_JWT_SECRET:-$(openssl rand -hex 32)}"
+  CONTEXTFORGE_ENCRYPTION_SECRET="${CONTEXTFORGE_ENCRYPTION_SECRET:-$(openssl rand -hex 32)}"
+  oc create secret generic contextforge-secrets -n "$NS" \
+    --from-literal=basic-auth-password="$CONTEXTFORGE_ADMIN_PASSWORD" \
+    --from-literal=jwt-secret-key="$CONTEXTFORGE_JWT_SECRET" \
+    --from-literal=auth-encryption-secret="$CONTEXTFORGE_ENCRYPTION_SECRET" \
+    --dry-run=client -o yaml | oc apply -f -
+  echo "  Created contextforge-secrets (override via CONTEXTFORGE_ADMIN_PASSWORD / _JWT_SECRET / _ENCRYPTION_SECRET)"
+}
+
 echo "[9/12] Deploying routing and gateway services..."
+create_contextforge_secret
 # In MAAS mode, patch the semantic router to point at MAAS
 if [ "$SOVEREIGN_MODE" = "maas" ]; then
   sed "s|http://ovms-sovereign-granite:8080/v3/chat/completions|${MAAS_ENDPOINT}|g; s|granite-3.2-sovereign|${MAAS_MODEL}|g" \
     "$SCRIPT_DIR/semantic-router.yaml" | sed "s/namespace: sovereign-ai-lab/namespace: ${NS}/g" | oc apply -f -
+  if [ -n "$LITELLM_API_KEY" ]; then
+    # The adapter proxies to the MaaS endpoint with this bearer token
+    # (previously the key was read and never used — MAAS mode produced
+    # unauthenticated requests).
+    oc set env deployment/prompt-adapter SR_BACKEND_TOKEN="$LITELLM_API_KEY" -n "$NS"
+    echo "  MAAS mode: SR_BACKEND_TOKEN set on prompt-adapter from LITELLM_API_KEY"
+  else
+    echo "  WARNING: MAAS mode without LITELLM_API_KEY — backend calls will be unauthenticated"
+  fi
 else
   apply_manifest "$SCRIPT_DIR/semantic-router.yaml"
 fi

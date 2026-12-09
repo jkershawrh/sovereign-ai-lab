@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-SCRIPT_DIR := $(dir $(lastword $(MAKEFILE_LIST)))/../dev-cluster-1
+SCRIPT_DIR := $(dir $(lastword $(MAKEFILE_LIST)))/../oberon
 NAMESPACE ?= sovereign-ai-lab
 SOVEREIGN_MODE ?= full
 MAAS_ENDPOINT ?= https://litellm.example.com/v1/chat/completions

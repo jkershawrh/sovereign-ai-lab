@@ -45,6 +45,8 @@ logger = logging.getLogger("gcl.prompt-adapter")
 
 BACKEND = os.environ.get("SR_BACKEND", "http://localhost:8000/v1/chat/completions")
 MODEL = os.environ.get("SR_MODEL", "granite-3.2-sovereign")
+# Optional bearer token for the inference backend (e.g. LiteLLM in MAAS mode).
+BACKEND_TOKEN = os.environ.get("SR_BACKEND_TOKEN", "")
 LEDGER_API = os.environ.get("SR_LEDGER_API", "http://ledger-gateway:28099/api/entries")
 PORT = int(os.environ.get("SR_PORT", "8001"))
 # Default destination region for the falsification gate. Requests may override
@@ -261,8 +263,9 @@ async def write_ledger(event_type: str, payload: dict, correlation_id: str | Non
 async def proxy_to_backend(messages: list, max_tokens: int = 200) -> dict:
     """Forward the request to the vLLM/OVMS backend."""
     body = {"model": MODEL, "messages": messages, "max_tokens": max_tokens}
+    headers = {"Authorization": f"Bearer {BACKEND_TOKEN}"} if BACKEND_TOKEN else None
     async with httpx.AsyncClient(timeout=120) as client:
-        resp = await client.post(BACKEND, json=body)
+        resp = await client.post(BACKEND, json=body, headers=headers)
         resp.raise_for_status()
         return resp.json()
 

@@ -1,3 +1,19 @@
+# ── Postgres persistent volume ─────────────────────────────────────────────
+# The ledger's entire history lived on an emptyDir before, so any pod
+# restart silently wiped the "tamper-evident" audit trail.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: sovereign-ai-lab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: nfs-storage
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -19,6 +35,10 @@ spec:
       containers:
         - name: postgres
           image: docker.io/postgres:16-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - containerPort: 5432
           env:
@@ -39,7 +59,7 @@ spec:
             exec:
               command: ["pg_isready", "-U", "ledger"]
             initialDelaySeconds: 10
-            periodSeconds: 5
+            period: 5
           resources:
             requests:
               cpu: "1"
@@ -49,7 +69,8 @@ spec:
               memory: 1Gi
       volumes:
         - name: pgdata
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: postgres-data
         - name: init-scripts
           configMap:
             name: postgres-init
