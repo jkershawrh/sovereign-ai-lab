@@ -18,9 +18,19 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Sovereign AI Lab Demo API", version="1.0.0")
 
+# Comma-separated allow-list. The frontend talks to the API same-origin via
+# the nginx /api/ proxy in both dev (vite) and prod, so defaults cover the
+# local dev ports. Set DEMO_CORS_ORIGINS to add external demo origins.
+CORS_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        "DEMO_CORS_ORIGINS",
+        "http://localhost:9001,http://localhost:5173,http://localhost:9099",
+    ).split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:9001", "http://localhost:5173", "*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -50,6 +60,7 @@ async def _post(url, body):
 # ─── Health ──────────────────────────────────────────────────────────────────
 
 @app.get("/health")
+@app.get("/api/health")
 async def health():
     return {"status": "ok", "service": "demo-api"}
 
@@ -124,10 +135,11 @@ async def route_prompt(body: dict):
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
             })
-            result = r.json()
             if r.status_code == 400:
+                result = r.json()
                 return {"route": "rejected", "reason": result.get("reason", "rejected")}
             r.raise_for_status()
+            result = r.json()
             return {
                 "route": "completed",
                 "response": result["choices"][0]["message"]["content"],

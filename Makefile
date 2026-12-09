@@ -78,7 +78,7 @@ scenarios:
 	python3 experience/demo/scenarios/05-verify.py
 	@echo "All scenarios passed."
 
-# ─── dev-cluster-1 (DEV) ───────────────────────────────────────────────────────────
+# ─── OpenShift (Oberon DEV cluster) ──────────────────────────────────────────
 
 deploy-cluster:
 	@bash infrastructure/oberon/deploy.sh
