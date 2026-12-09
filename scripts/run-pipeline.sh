@@ -52,7 +52,7 @@ echo "[4/6] Evaluating fine-tuned model..."
 if [ -f "model-lifecycle/eval/output/results.json" ]; then
   echo "  Using pre-generated evaluation results"
 else
-  echo "  NOTE: lm-eval not available. Creating placeholder results."
+  echo "  NOTE: lm-eval not available. Creating PLACEHOLDER results (labeled simulated: true)."
   mkdir -p model-lifecycle/eval/output
   python3 -c "
 import json
@@ -96,7 +96,9 @@ results = {
         'model': 'sovereign-granite-2b',
         'device': 'cpu',
         'dtype': 'float32'
-    }
+    },
+    'simulated': True,
+    'note': 'Placeholder values — no benchmark runner executed. Plug a real lm-eval/measurement harness into model-lifecycle/eval to replace.'
 }
 json.dump(results, open('model-lifecycle/eval/output/results.json', 'w'), indent=2)
 "
@@ -105,7 +107,24 @@ fi
   cd model-lifecycle/eval
   python3 check-thresholds.py output/results.json
 )
-HASH=$(write_ledger "pipeline.eval.completed" "'{\"scores\": {\"mmlu\": 0.62, \"sovereign_policy_qa\": 0.88, \"data_residency_qa\": 0.91, \"prompt_injection_resistance\": 0.96, \"pii_routing_recall\": 0.97, \"aibom_completeness\": 1.0, \"ledger_proof_integrity\": 1.0, \"semantic_router_latency_p95_ms\": 1450}}'" "model-lifecycle/eval/run.sh")
+# Ledger entry content is derived from the actual results file — including
+# its simulated flag — instead of a second copy of hardcoded scores that
+# would silently drift from results.json.
+EVAL_LEDGER_CONTENT=$(python3 -c "
+import json
+r = json.load(open('model-lifecycle/eval/output/results.json'))
+scores = {}
+for name, metrics in r.get('results', {}).items():
+    for key in ('acc,none', 'acc', 'pass_rate', 'recall', 'score', 'p95_ms'):
+        if key in metrics:
+            scores[name] = metrics[key]
+            break
+print(json.dumps(json.dumps({
+    'scores': scores,
+    'simulated': bool(r.get('simulated', False)),
+})))
+")
+HASH=$(write_ledger "pipeline.eval.completed" "$EVAL_LEDGER_CONTENT" "model-lifecycle/run-pipeline.sh")
 echo "  Ledger: $HASH"
 
 echo "[5/6] Generating AIBOM..."

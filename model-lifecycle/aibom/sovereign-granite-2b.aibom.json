@@ -10,12 +10,12 @@
       "license": "Apache-2.0"
     },
     "adaptation": {
-      "method": "Training Hub SFT",
+      "method": "LoRA SFT (PEFT + trl) \u2014 see model-lifecycle/train/run.sh",
       "training_data_sources": [
         {
           "name": "synthetic-sovereign-docs",
           "description": "Synthetic QA pairs from jurisdiction-local documents",
-          "generation_method": "SDG Hub",
+          "generation_method": "vLLM QA generation with extractive fallback \u2014 model-lifecycle/synth/run.sh",
           "jurisdiction": "in-jurisdiction",
           "pii_screened": true,
           "records": 15
@@ -28,7 +28,7 @@
       }
     },
     "evaluation": {
-      "framework": "lm-eval plus sovereign lab gates",
+      "framework": "sovereign lab threshold gates (check-thresholds.py over threshold fixtures)",
       "benchmarks": [
         {
           "name": "mmlu",
@@ -111,8 +111,9 @@
           "description": "P95 classify-and-route latency budget for the demo runtime path."
         }
       ],
-      "all_pass": true
+      "all_pass": true,
+      "simulated": true
     }
   },
-  "provenance_hash": "cca90cb67fd430ea4e922202edc3618fce82ec080cf0ab1f7ae1e1ea3171daa9"
+  "provenance_hash": "2b571a90b7b6b2ec3902be2fa9086206b81598779cd18c301f003c61cc478a9c"
 }

@@ -37,11 +37,11 @@ aibom = {
             "license": "Apache-2.0",
         },
         "adaptation": {
-            "method": "Training Hub SFT",
+            "method": "LoRA SFT (PEFT + trl) — see model-lifecycle/train/run.sh",
             "training_data_sources": [{
                 "name": "synthetic-sovereign-docs",
                 "description": "Synthetic QA pairs from jurisdiction-local documents",
-                "generation_method": "SDG Hub",
+                "generation_method": "vLLM QA generation with extractive fallback — model-lifecycle/synth/run.sh",
                 "jurisdiction": "in-jurisdiction",
                 "pii_screened": True,
                 "records": record_count,
@@ -53,9 +53,10 @@ aibom = {
             },
         },
         "evaluation": {
-            "framework": "lm-eval plus sovereign lab gates",
+            "framework": "sovereign lab threshold gates (check-thresholds.py over threshold fixtures)",
             "benchmarks": benchmarks,
             "all_pass": all(b["pass"] for b in benchmarks),
+            "simulated": bool(eval_results.get("simulated", False)),
         },
     },
 }
