@@ -199,6 +199,12 @@ async def verify_ledger():
     return await _get(f"{LEDGER_GATEWAY}/api/verify")
 
 
+@app.get("/api/ledger/verify/{entry_type}")
+async def verify_ledger_chain(entry_type: str):
+    """Verify a single entry-type hash chain (e.g. tdx.attestation.completed)."""
+    return await _get(f"{LEDGER_GATEWAY}/api/verify/{entry_type}")
+
+
 @app.get("/api/ledger/writers")
 async def get_writers():
     entries = await _get(f"{LEDGER_GATEWAY}/api/entries")

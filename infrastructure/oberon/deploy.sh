@@ -154,10 +154,15 @@ create_route() {
 
 create_routes() {
   echo "[11/12] Creating OpenShift Routes..."
+  # Only the frontend and demo API are exposed publicly. OPA and the
+  # ledger gateway used to get public routes too — an unauthenticated
+  # policy engine and a public ledger-write endpoint. Lab exercises now
+  # go through the demo API, which proxies OPA policy evaluation
+  # (/api/policies/evaluate — recording every decision in the ledger)
+  # and ledger reads/verification. Power users can still reach OPA and
+  # the ledger via the port-forward commands printed at the end.
   create_route sovereign-ai-lab frontend 9001
   create_route demo-api demo-api 9099
-  create_route ledger-gateway ledger-gateway 28099
-  create_route opa opa 8181
 }
 
 print_endpoints() {

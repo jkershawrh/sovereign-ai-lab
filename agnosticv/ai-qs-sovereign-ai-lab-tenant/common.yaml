@@ -121,8 +121,6 @@ ocp4_workload_showroom_user_data:
   openshift_cluster_ingress_domain: '{{ sandbox_openshift_ingress_domain }}'
   frontend_url: https://sovereign-ai-lab-user-{{ guid }}-sovereign-ai-lab.{{ sandbox_openshift_ingress_domain }}
   demo_api_url: https://demo-api-user-{{ guid }}-sovereign-ai-lab.{{ sandbox_openshift_ingress_domain }}
-  ledger_url: https://ledger-gateway-user-{{ guid }}-sovereign-ai-lab.{{ sandbox_openshift_ingress_domain }}
-  opa_url: https://opa-user-{{ guid }}-sovereign-ai-lab.{{ sandbox_openshift_ingress_domain }}
 
 # ─── Misc ────────────────────────────────────────────────────────────────────
 
