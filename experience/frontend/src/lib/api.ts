@@ -1,6 +1,6 @@
 import type {
   AttestationData, AIBOM, PromotionDecision, RegistryEntry,
-  RouteResult, ClassifyResult, LedgerEntry, ChainVerification,
+  RouteResult, LedgerEntry, ChainVerification,
   WriterSummary, JurisdictionProfile,
 } from './types'
 
@@ -34,14 +34,7 @@ export const api = {
       body: JSON.stringify({ prompt, max_tokens: maxTokens }),
     }),
 
-  classify: (prompt: string) =>
-    fetchJson<ClassifyResult>(`${API}/classify`, {
-      method: 'POST',
-      body: JSON.stringify({ prompt }),
-    }),
-
   policies: {
-    list: () => fetchJson<unknown>(`${API}/policies`),
     evaluate: (policy: string, input: Record<string, unknown>) =>
       fetchJson<{ result: boolean }>(`${API}/policies/evaluate`, {
         method: 'POST',

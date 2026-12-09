@@ -29,17 +29,3 @@ export function useProfile(profileId: string) {
 
   return { profile, loading }
 }
-
-export function useProfiles() {
-  const [profiles, setProfiles] = useState<Record<string, JurisdictionProfile>>({})
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api.profiles.list()
-      .then(setProfiles)
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
-
-  return { profiles, loading }
-}
