@@ -22,11 +22,33 @@ export default function Act02HardwareTrust({ onComplete }: { onComplete?: () => 
         description="Call Intel Trust Authority to attest the running trust domain. The attestation report includes the TCB status, quote hash, and timestamp. This is written to the immutable ledger as the first proof."
         color="var(--intel-cyan)"
         onRun={async () => {
-          await api.attestation.refresh()
-          return await api.attestation.get()
+          // Refresh requires a writable host copy of attest.sh — inside a
+          // container the workspace is read-only, so the attempt may fail
+          // while previously generated artifacts are still readable.
+          let refreshed = false
+          try {
+            await api.attestation.refresh()
+            refreshed = true
+          } catch {
+            // fall through to reading existing artifacts
+          }
+          const d = await api.attestation.get()
+          return { ...d, refreshed }
         }}
         renderResult={(data) => {
-          const d = data as { summary?: string; report?: Record<string, string> }
+          const d = data as { summary?: string; report?: Record<string, unknown>; refreshed?: boolean; error?: string }
+          if (d.error) {
+            return (
+              <div style={{
+                padding: 12, background: 'var(--surface-2)', borderRadius: 8,
+                fontSize: 12, fontFamily: 'Red Hat Mono, monospace', color: 'var(--rh-red)',
+              }}>
+                ✗ Attestation failed: {d.error}
+              </div>
+            )
+          }
+          const tcb = String(d.report?.tcb_status ?? 'unknown')
+          const verified = tcb === 'OK' || tcb === 'UpToDate'
           return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{
@@ -35,25 +57,28 @@ export default function Act02HardwareTrust({ onComplete }: { onComplete?: () => 
                 <span style={{
                   padding: '6px 16px', borderRadius: 12, fontSize: 14,
                   fontFamily: 'Red Hat Mono, monospace', fontWeight: 600,
-                  background: 'var(--rh-green)', color: 'var(--bg-dark)',
+                  background: verified ? 'var(--rh-green)' : 'var(--gpu-amber)', color: 'var(--bg-dark)',
                 }}>
-                  {d.report?.tcb_status ?? 'unknown'}
+                  {tcb}
                 </span>
                 <span style={{ fontSize: 13, color: 'var(--text-dim)' }}>TCB Status</span>
               </div>
-              {d.report?.quote_hash && (
+              {d.report?.quote_hash != null && (
                 <div style={{ fontSize: 13 }}>
                   <span style={{ color: 'var(--text-dim)' }}>Quote Hash: </span>
                   <span style={{ fontFamily: 'Red Hat Mono, monospace', color: 'var(--intel-cyan)' }}>
-                    {d.report.quote_hash}
+                    {String(d.report.quote_hash)}
                   </span>
                 </div>
               )}
               <div style={{
                 padding: 12, background: 'var(--surface-2)', borderRadius: 8,
-                fontSize: 12, fontFamily: 'Red Hat Mono, monospace', color: 'var(--gpu-amber)',
+                fontSize: 12, fontFamily: 'Red Hat Mono, monospace',
+                color: d.refreshed ? 'var(--gpu-amber)' : 'var(--text-disabled)',
               }}>
-                ✓ Attestation recorded in immutable ledger
+                {d.refreshed
+                  ? '✓ Fresh attestation run — attest.sh wrote the report and a ledger proof'
+                  : '⚠ Showing existing attestation artifacts — live refresh needs a writable host (run `make attest`)'}
               </div>
             </div>
           )

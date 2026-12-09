@@ -116,9 +116,15 @@ export default function Act04Routing({ onComplete }: { onComplete?: () => void }
                         {result.reason}
                       </div>
                     )}
-                    <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 6, fontFamily: 'Red Hat Mono, monospace' }}>
-                      ✓ Routing decision recorded in ledger
-                    </div>
+                    {result.route === 'completed' || result.route === 'rejected' ? (
+                      <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 6, fontFamily: 'Red Hat Mono, monospace' }}>
+                        ✓ Routing decision recorded in ledger
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11, color: 'var(--rh-red)', marginTop: 6, fontFamily: 'Red Hat Mono, monospace' }}>
+                        ✗ Request failed — no routing decision recorded
+                      </div>
+                    )}
                   </motion.div>
                 )}
               </motion.div>

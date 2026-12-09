@@ -98,8 +98,9 @@ export default function JurisdictionLab({ onExit }: Props) {
   const [profile, setProfile] = useState<JurisdictionProfile | null>(null)
   const { entries } = useLedger()
 
-  // Step 2 state
-  const [policyResults, setPolicyResults] = useState<Record<number, boolean | null>>({})
+  // Step 2 state — 'error' marks a failed evaluation so failures are visible
+  // instead of silently looking like an untested case.
+  const [policyResults, setPolicyResults] = useState<Record<number, boolean | null | 'error'>>({})
   const [policyRunning, setPolicyRunning] = useState<number | null>(null)
 
   // Step 3 state
@@ -117,7 +118,7 @@ export default function JurisdictionLab({ onExit }: Props) {
   }, [selected])
 
   const tests = JURISDICTION_TESTS[selected] ?? JURISDICTION_TESTS.eu
-  const policyCount = Object.values(policyResults).filter(v => v !== null).length
+  const policyCount = Object.values(policyResults).filter(v => v === true || v === false).length
   const promptCount = Object.values(promptResults).filter(v => v !== null).length
 
   const runPolicy = async (idx: number) => {
@@ -125,7 +126,7 @@ export default function JurisdictionLab({ onExit }: Props) {
     try {
       const r = await api.policies.evaluate(tests.policies[idx].policy, tests.policies[idx].input)
       setPolicyResults(prev => ({ ...prev, [idx]: r.result }))
-    } catch { setPolicyResults(prev => ({ ...prev, [idx]: null })) }
+    } catch { setPolicyResults(prev => ({ ...prev, [idx]: 'error' })) }
     finally { setPolicyRunning(null) }
   }
 
@@ -266,6 +267,13 @@ export default function JurisdictionLab({ onExit }: Props) {
                             style={{ background: '#ee0000', border: 'none', color: '#fff', padding: '6px 20px', borderRadius: 6, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
                             {isRunning ? 'Evaluating...' : 'Run Test'}
                           </button>
+                        ) : result === 'error' ? (
+                          <span style={{
+                            padding: '6px 16px', borderRadius: 10, fontSize: 14, fontFamily: 'Red Hat Mono, monospace', fontWeight: 700,
+                            background: 'var(--surface-2)', color: 'var(--rh-red)',
+                          }}>
+                            ✗ EVALUATION ERROR
+                          </span>
                         ) : (
                           <span style={{
                             padding: '6px 16px', borderRadius: 10, fontSize: 14, fontFamily: 'Red Hat Mono, monospace', fontWeight: 700,
@@ -281,7 +289,7 @@ export default function JurisdictionLab({ onExit }: Props) {
 
                 {policyCount > 0 && (
                   <div style={{ marginTop: 16, fontSize: 13, fontFamily: 'Red Hat Mono, monospace', color: 'var(--gpu-amber)' }}>
-                    ✓ {policyCount} policy decisions evaluated and recorded
+                    ✓ {policyCount} policy decisions evaluated — the chain step verifies what was recorded
                   </div>
                 )}
 
@@ -336,9 +344,15 @@ export default function JurisdictionLab({ onExit }: Props) {
                                 {result.response}
                               </div>
                             )}
-                            <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
-                              ✓ Classification + inference + routing recorded in ledger
-                            </div>
+                            {result.route && result.route !== 'error' ? (
+                              <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
+                                ✓ Classification + inference + routing recorded in ledger — verified in the next step
+                              </div>
+                            ) : (
+                              <div style={{ fontSize: 11, color: 'var(--rh-red)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
+                                ✗ Request failed — nothing recorded
+                              </div>
+                            )}
                           </motion.div>
                         )}
                       </motion.div>
@@ -348,7 +362,7 @@ export default function JurisdictionLab({ onExit }: Props) {
 
                 {promptCount > 0 && (
                   <div style={{ marginTop: 16, fontSize: 13, fontFamily: 'Red Hat Mono, monospace', color: 'var(--gpu-amber)' }}>
-                    ✓ {promptCount} sovereign inferences completed, all hash-chained
+                    ✓ {promptCount} sovereign inferences completed — verify the full chain in the proof step
                   </div>
                 )}
 
