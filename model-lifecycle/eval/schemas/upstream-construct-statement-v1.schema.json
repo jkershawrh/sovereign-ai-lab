@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jkershawrh/eval-cards/schemas/construct-statement-v1.schema.json",
+  "title": "Construct statement v1",
+  "description": "The required sidecar that defines what a qualification measures and how its metric could be gamed, before any metric is trusted.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "workload",
+    "statement",
+    "metric",
+    "gaming_analysis"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "fabric.construct-statement/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "workload": {
+      "minLength": 1,
+      "title": "Workload",
+      "type": "string"
+    },
+    "statement": {
+      "minLength": 40,
+      "title": "Construct Statement",
+      "type": "string"
+    },
+    "metric": {
+      "minLength": 40,
+      "title": "Metric",
+      "type": "string"
+    },
+    "gaming_analysis": {
+      "minLength": 40,
+      "title": "Gaming Analysis",
+      "type": "string"
+    }
+  }
+}

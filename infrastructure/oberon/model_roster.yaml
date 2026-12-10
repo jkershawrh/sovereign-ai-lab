@@ -9,21 +9,22 @@ cluster:
 
 models:
   - alias: granite-3.2-sovereign
-    huggingface_id: ibm-granite/granite-3.2-3b-instruct
-    params: 3B
+    huggingface_id: ibm-granite/granite-3.2-2b-instruct
+    params: 2B
     architecture: dense-transformer
-    dtype: bfloat16
-    quantization: none
+    dtype: int4
+    quantization: "INT4 (NNCF, symmetric) via optimum-intel export"
     max_model_len: 4096
-    estimated_ram_gib: 12
+    estimated_ram_gib: 8
     estimated_cpu_cores: 16
-    role: Sovereign fine-tuned model for jurisdiction-local inference
+    role: Sovereign base model for jurisdiction-local inference
     ovms_service: ovms-sovereign-granite
     notes: >
-      Dedicated instance for sovereign AI lab. Fine-tuned on
-      jurisdiction-local synthetic data via the model lifecycle pipeline.
-      Served independently from Triforce models to demonstrate
-      sovereign model governance.
+      Dedicated instance for sovereign AI lab. Base Granite 3.2 2B
+      converted to OpenVINO INT4 (served untuned; the LoRA fine-tune
+      from the model lifecycle pipeline is not yet attached to the
+      serving path). Served independently from Triforce models to
+      demonstrate sovereign model governance.
 
 resource_budget:
   total_ram_gib: 16

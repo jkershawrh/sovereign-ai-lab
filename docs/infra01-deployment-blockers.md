@@ -1,6 +1,8 @@
 # Infra01 Deployment Blockers
 
-Status: **NOT READY** — blockers must be resolved before test deployment
+Status: **NOT READY for the Helm-based multi-cluster pipeline** — the raw `oc apply` path deploys cleanly; a real Helm chart is still the missing piece.
+
+> **Status update (2026-12-10, `fix/deep-dive-remediation` branch):** the RHDPS `quickstart_deploy_via_make` path is unblocked (`infrastructure/helm/Makefile` now targets the real `oberon/deploy.sh`), and Blocker 2's "must use prod-cluster-1 LiteLLM" fallback is now implemented (`SOVEREIGN_MODE=maas` patches the router to the LiteLLM endpoint and wires `LITELLM_API_KEY` as the backend bearer token). Also since this document was written: public route exposure was narrowed to frontend + demo API (OPA/ledger via the demo API or port-forward), ContextForge credentials moved to a deploy-time-generated Secret, the ledger Postgres moved from emptyDir to a PVC, model identity was unified on Granite 3.2 2B across the stack, and the eval stage gained a real repeated-trial qualification with notarized evaluation cards. Blocker 1 (a real Helm chart) and the Blocker 3/4 environment questions remain open as written.
 
 ## Deployment Pipeline
 
@@ -12,7 +14,7 @@ dev-cluster-1 (DEV) ──→ Infra01 (TEST) ──→ Integration (STAGING) ─
 ## Current State on dev-cluster-1 (DEV)
 
 - 11 pods, 33/33 verification checks pass
-- Deployed via `infrastructure/dev-cluster-1/deploy.sh` (raw `oc apply`)
+- Deployed via `infrastructure/dev-cluster-1/deploy.sh` (raw `oc apply`; the directory is now `infrastructure/oberon/`)
 - Dedicated OVMS instance with Granite 3.2 2B (INT4, converted in-cluster)
 - TDX available (real attestation)
 - Model on local NFS PVC (200Gi `sovereign-model-cache`)

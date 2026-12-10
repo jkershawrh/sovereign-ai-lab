@@ -13,7 +13,20 @@ services:
     image: ghcr.io/ibm/mcp-context-forge:latest
     ports:
       - "4444:4444"
-    env_file: gateway/config/contextforge.env
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4444"
+      DATABASE_URL: "sqlite:////tmp/sovereign-demo.db"
+      CACHE_TYPE: "memory"
+      BASIC_AUTH_USER: "sovereign-admin"
+      # Override via .env (see .env.example) — defaults are demo-only values.
+      BASIC_AUTH_PASSWORD: "${CONTEXTFORGE_ADMIN_PASSWORD:-sovereign-demo-2026}"
+      JWT_SECRET_KEY: "${CONTEXTFORGE_JWT_SECRET:-change-me-in-env}"
+      AUTH_ENCRYPTION_SECRET: "${CONTEXTFORGE_ENCRYPTION_SECRET:-change-me-in-env}"
+      MCPGATEWAY_CATALOG_ENABLED: "false"
+      MCPGATEWAY_UI_AIRGAPPED: "true"
+      SSRF_ALLOW_PRIVATE_NETWORKS: "true"
+      LOG_LEVEL: "INFO"
     depends_on:
       ledger:
         condition: service_healthy
@@ -46,7 +59,8 @@ services:
     working_dir: /workspace
     environment:
       LEDGER_GATEWAY: "http://ledger-gateway:28099"
-      OPA_ENDPOINT: "http://opa:8181/v1/data/sovereign"
+      # Base URL only — main.py appends /v1/... paths itself.
+      OPA_ENDPOINT: "http://opa:8181"
       ROUTER_ENDPOINT: "http://prompt-adapter:8001"
       WORKSPACE: "/workspace"
     depends_on:
@@ -54,3 +68,15 @@ services:
         condition: service_started
       ledger:
         condition: service_healthy
+
+  # ─── Experience frontend ────────────────────────────────────────────────────
+  # The frontend image serves on container port 8080 (see nginx.conf).
+
+  frontend:
+    build:
+      context: ./experience/frontend
+    ports:
+      - "9001:8080"
+    depends_on:
+      demo-api:
+        condition: service_started

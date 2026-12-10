@@ -35,8 +35,10 @@
     }
   },
   "config": {
-    "model": "sovereign-granite-3b",
+    "model": "sovereign-granite-2b",
     "device": "cpu",
     "dtype": "float32"
-  }
+  },
+  "simulated": true,
+  "note": "Demo gate fixtures — no benchmark runner was executed to produce these values. See docs/sovereign-ai-lab-white-paper.md (What Is Real, Simulated, and Next) and model-lifecycle/eval/thresholds.json."
 }

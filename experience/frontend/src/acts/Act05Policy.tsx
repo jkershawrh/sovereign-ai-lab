@@ -69,13 +69,13 @@ function PolicyCard({ policy }: { policy: typeof POLICIES[0] }) {
             onClick={() => test(policy.allowInput, setAllowResult)}
             disabled={testing || allowResult !== null}
             style={{
-              background: allowResult !== null ? 'var(--rh-green)' : 'var(--rh-red)',
+              background: allowResult === true ? 'var(--rh-green)' : allowResult === false ? 'var(--rh-red)' : 'var(--rh-red)',
               border: 'none', color: '#fff', padding: '6px 16px', borderRadius: 6,
               cursor: allowResult !== null ? 'default' : 'pointer',
               fontFamily: 'Red Hat Text, sans-serif', fontSize: 13, fontWeight: 600,
             }}
           >
-            {allowResult !== null ? `✓ ALLOW` : 'Test Allow'}
+            {allowResult === null ? 'Test Allow' : allowResult === true ? '✓ OPA: ALLOW' : '✗ OPA: DENY (unexpected)'}
           </button>
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
@@ -85,14 +85,14 @@ function PolicyCard({ policy }: { policy: typeof POLICIES[0] }) {
             onClick={() => test(policy.denyInput, setDenyResult)}
             disabled={testing || denyResult !== null}
             style={{
-              background: denyResult !== null ? 'var(--rh-red)' : 'var(--rh-red)',
+              background: denyResult === false ? 'var(--rh-red)' : denyResult === true ? 'var(--rh-teal)' : 'var(--rh-red)',
               border: 'none', color: '#fff', padding: '6px 16px', borderRadius: 6,
               cursor: denyResult !== null ? 'default' : 'pointer',
               fontFamily: 'Red Hat Text, sans-serif', fontSize: 13, fontWeight: 600,
               opacity: denyResult !== null ? 0.7 : 1,
             }}
           >
-            {denyResult !== null ? `✗ DENY` : 'Test Deny'}
+            {denyResult === null ? 'Test Deny' : denyResult === false ? '✗ OPA: DENY' : '⚠ OPA: ALLOW (unexpected)'}
           </button>
         </div>
       </div>

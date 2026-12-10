@@ -18,9 +18,19 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Sovereign AI Lab Demo API", version="1.0.0")
 
+# Comma-separated allow-list. The frontend talks to the API same-origin via
+# the nginx /api/ proxy in both dev (vite) and prod, so defaults cover the
+# local dev ports. Set DEMO_CORS_ORIGINS to add external demo origins.
+CORS_ORIGINS = [
+    o.strip() for o in os.environ.get(
+        "DEMO_CORS_ORIGINS",
+        "http://localhost:9001,http://localhost:5173,http://localhost:9099",
+    ).split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:9001", "http://localhost:5173", "*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -50,6 +60,7 @@ async def _post(url, body):
 # ─── Health ──────────────────────────────────────────────────────────────────
 
 @app.get("/health")
+@app.get("/api/health")
 async def health():
     return {"status": "ok", "service": "demo-api"}
 
@@ -87,7 +98,7 @@ async def refresh_attestation():
 @app.get("/api/model/aibom")
 async def get_aibom():
     from pathlib import Path
-    path = Path(f"{WORKSPACE}/model-lifecycle/aibom/sovereign-granite-3b.aibom.json")
+    path = Path(f"{WORKSPACE}/model-lifecycle/aibom/sovereign-granite-2b.aibom.json")
     if not path.exists():
         raise HTTPException(404, "AIBOM not found. Run 'make pipeline' first.")
     return json.loads(path.read_text())
@@ -111,6 +122,24 @@ async def get_registry():
     return json.loads(path.read_text())
 
 
+@app.get("/api/model/evalcard")
+async def get_evalcard():
+    """Notarized qualification evidence (eval-cards producer output).
+
+    404 means no qualification run has produced a card in this workspace —
+    run 'make pipeline' with the model stack up."""
+    from pathlib import Path
+    card_path = Path(f"{WORKSPACE}/model-lifecycle/eval/output/evaluation-card.json")
+    if not card_path.exists():
+        raise HTTPException(404, "No evaluation card found. Run 'make pipeline' with the model stack up.")
+    card = json.loads(card_path.read_text())
+    receipt = None
+    receipt_path = Path(f"{WORKSPACE}/model-lifecycle/eval/output/evalcard-receipt.json")
+    if receipt_path.exists():
+        receipt = json.loads(receipt_path.read_text())
+    return {"card": card, "receipt": receipt}
+
+
 # ─── Inference routing ───────────────────────────────────────────────────────
 
 @app.post("/api/route")
@@ -124,10 +153,11 @@ async def route_prompt(body: dict):
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": max_tokens,
             })
-            result = r.json()
             if r.status_code == 400:
+                result = r.json()
                 return {"route": "rejected", "reason": result.get("reason", "rejected")}
             r.raise_for_status()
+            result = r.json()
             return {
                 "route": "completed",
                 "response": result["choices"][0]["message"]["content"],
@@ -185,6 +215,12 @@ async def get_ledger():
 @app.get("/api/ledger/verify")
 async def verify_ledger():
     return await _get(f"{LEDGER_GATEWAY}/api/verify")
+
+
+@app.get("/api/ledger/verify/{entry_type}")
+async def verify_ledger_chain(entry_type: str):
+    """Verify a single entry-type hash chain (e.g. tdx.attestation.completed)."""
+    return await _get(f"{LEDGER_GATEWAY}/api/verify/{entry_type}")
 
 
 @app.get("/api/ledger/writers")

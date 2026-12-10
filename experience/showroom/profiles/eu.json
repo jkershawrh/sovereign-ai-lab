@@ -11,7 +11,7 @@
   ],
   "opa_policies": ["data-residency-gdpr.rego", "model-promotion.rego", "agent-lifecycle.rego"],
   "recommended_models": [
-    {"name": "Granite 3B", "reason": "IBM/Red Hat origin, Apache 2.0, EU-adaptable"},
+    {"name": "Granite 3.2 2B (granite-3.2-sovereign)", "reason": "IBM/Red Hat origin, Apache 2.0, EU-adaptable"},
     {"name": "Mistral 7B", "reason": "French origin, European alignment"}
   ],
   "key_concern": "EU AI Act Article 13 requires transparent documentation of high-risk AI systems. The proof chain satisfies this requirement automatically.",

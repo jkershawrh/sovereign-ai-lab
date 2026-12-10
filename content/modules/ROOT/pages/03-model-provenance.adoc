@@ -50,13 +50,14 @@ print(f'Ledger mode: {d.get(\"ledger_status\", \"recorded\")}')
 
 == Exercise 3: Test the OPA promotion gate
 
-Try promoting a model without an AIBOM:
+Try promoting a model without an AIBOM (evaluated through the demo API —
+every policy decision is also recorded in the ledger):
 
 [source,bash,role="execute",subs=attributes+]
 ----
-curl -sf -X POST {opa_url}/v1/data/sovereign/model_promotion/allow \
+curl -sf -X POST {demo_api_url}/api/policies/evaluate \
   -H "Content-Type: application/json" \
-  -d '{"input": {"aibom_present": false, "training_in_jurisdiction": true, "all_benchmarks_pass": true}}' | python3 -c "
+  -d '{"policy": "sovereign/model_promotion/allow", "input": {"aibom_present": false, "training_in_jurisdiction": true, "all_benchmarks_pass": true}}' | python3 -c "
 import sys, json
 print(f'Result: {json.load(sys.stdin)[\"result\"]}')
 print('Expected: false -- AIBOM is required for promotion')
@@ -67,16 +68,43 @@ Now with all requirements met:
 
 [source,bash,role="execute",subs=attributes+]
 ----
-curl -sf -X POST {opa_url}/v1/data/sovereign/model_promotion/allow \
+curl -sf -X POST {demo_api_url}/api/policies/evaluate \
   -H "Content-Type: application/json" \
-  -d '{"input": {"aibom_present": true, "training_in_jurisdiction": true, "all_benchmarks_pass": true}}' | python3 -c "
+  -d '{"policy": "sovereign/model_promotion/allow", "input": {"aibom_present": true, "training_in_jurisdiction": true, "all_benchmarks_pass": true}}' | python3 -c "
 import sys, json
 print(f'Result: {json.load(sys.stdin)[\"result\"]}')
 print('Expected: true -- all promotion requirements met')
 "
 ----
 
-== Exercise 4: Verify provenance in the ledger
+== Exercise 4: Check the notarized evaluation card
+
+If the pipeline ran its qualification against the live model stack, the
+evaluation evidence is a notarized evaluation card — its exact bytes are
+chained in the ledger:
+
+[source,bash,role="execute",subs=attributes+]
+----
+curl -s -o /tmp/evalcard.json -w "HTTP %{http_code}\n" {demo_api_url}/api/model/evalcard && python3 -c "
+import json
+try:
+    d = json.load(open('/tmp/evalcard.json'))
+except Exception:
+    print('No evaluation card in this workspace — run the pipeline with the model stack up to produce notarized evidence.')
+    raise SystemExit
+s = d['card']['systems'][0]
+r = d.get('receipt')
+print(f'Card digest:   {d[\"card\"][\"card_sha256\"][:24]}...')
+print(f'Pass-all-{s[\"repetition\"][\"trials_per_case\"]}:       {s[\"pass_all_k\"][\"passed\"]}/{s[\"pass_all_k\"][\"total\"]} cases (95% CI {s[\"pass_all_k\"][\"wilson_95\"]})')
+print(f'Verdict:        {d[\"card\"][\"verdict\"]}')
+if r:
+    print(f'Ledger receipt: {r[\"entry_hash\"][:24]}... (chain position {r[\"chain_position\"]})')
+else:
+    print('Card present but not notarized in this workspace')
+"
+----
+
+== Exercise 5: Verify provenance in the ledger
 
 [source,bash,role="execute",subs=attributes+]
 ----

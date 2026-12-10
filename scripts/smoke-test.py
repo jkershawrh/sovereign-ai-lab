@@ -26,6 +26,7 @@ def _raise(msg):
     raise AssertionError(msg)
 
 results = []
+skipped = 0
 section_counts = {}
 current_section = ""
 
@@ -51,6 +52,14 @@ def check(name, fn):
         results.append(False)
         section_counts[current_section]["fail"] += 1
         return None
+
+
+def skip_check(name, reason):
+    """Record a check that cannot pass in this deployment WITHOUT counting
+    it as a pass or a fail — a skipped check must never inflate the score."""
+    global skipped
+    print(f"  ○ {name} — skipped: {reason}")
+    skipped += 1
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -85,11 +94,17 @@ if attest_data:
     check("Attestation has report",
         lambda: attest_data.get("report") is not None or _raise("no report"))
 
-refresh = check("POST /api/attestation/refresh (may fail on OpenShift)",
-    lambda: httpx.post(f"{API}/api/attestation/refresh", timeout=TIMEOUT))
-
-if refresh and refresh.status_code != 200:
-    print(f"    (expected on OpenShift — attest.sh not in container workspace)")
+# This endpoint shells out to a writable copy of attest.sh: it works on a
+# bare-metal host with 'make up', but the compose workspace is read-only
+# and the OpenShift emptyDir never contains the script. Record that as an
+# explicit skip instead of counting a non-200 as a pass.
+refresh_r = httpx.post(f"{API}/api/attestation/refresh", timeout=TIMEOUT)
+if refresh_r.status_code == 200:
+    check("POST /api/attestation/refresh returned success",
+        lambda: refresh_r.json().get("success", False) or _raise("no success flag"))
+else:
+    skip_check("POST /api/attestation/refresh",
+        f"unavailable in container deployments (HTTP {refresh_r.status_code}); run 'make attest' on the host instead")
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("MODEL PROVENANCE (Demo Act 03)")
@@ -121,6 +136,24 @@ registry = check("GET /api/model/registry",
 if registry:
     check("Registry status is production",
         lambda: registry["status"] == "production" or _raise(f"got {registry['status']}"))
+
+# Notarized qualification evidence — only present when a real
+# qualification run happened in this workspace.
+evalcard_r = httpx.get(f"{API}/api/model/evalcard", timeout=10)
+if evalcard_r.status_code == 200:
+    evalcard = check("GET /api/model/evalcard returned data", lambda: evalcard_r.json())
+    if evalcard:
+        card = evalcard.get("card", {})
+        receipt = evalcard.get("receipt")
+        check("Eval card has valid digest",
+            lambda: len(card.get("card_sha256", "")) == 64 or _raise("bad card digest"))
+        if receipt:
+            check("Eval card receipt present",
+                lambda: receipt.get("input_hash") == card.get("card_sha256")
+                    or _raise("receipt does not bind to the card"))
+else:
+    skip_check("GET /api/model/evalcard",
+        f"no qualification run in this deployment (HTTP {evalcard_r.status_code}); requires the model stack up during the pipeline")
 
 # ═══════════════════════════════════════════════════════════════════════════
 section("INFERENCE ROUTING (Demo Act 04)")
@@ -291,6 +324,8 @@ total = len(results)
 
 print(f"\n{'═' * 60}")
 print(f"  SMOKE TEST RESULTS: {passed}/{total}")
+if skipped:
+    print(f"  ({skipped} skipped — see ○ notes above; skips are not passes)")
 print(f"{'═' * 60}")
 print()
 for sec, counts in section_counts.items():

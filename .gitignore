@@ -16,8 +16,8 @@ target/
 node_modules/
 dist/
 
-# Model artifacts (tracked via Git LFS)
-# inference/models/
+# Model artifacts (large downloads created by make seed)
+inference/models/
 
 # IDE
 .idea/
@@ -32,15 +32,22 @@ Thumbs.db
 # Docker
 docker-compose.override.yml
 
-# Pipeline outputs (pre-generated, tracked via LFS)
-# model-lifecycle/ingest/output/
-# model-lifecycle/synth/output/
-# model-lifecycle/train/output/
+# Pipeline outputs (ingest/synth are committed demo fixtures; trainable
+# adapter outputs are not)
+model-lifecycle/ingest/output/*.json.new
 
 # TDX runtime artifacts
 infra/tdx/.td-running
 infra/tdx/attestation-report.json
 infra/tdx/attestation-summary.txt
+infra/tdx/ita-response.json
+
+# Qualification runtime artifacts (produced per-run by run_qualification.py;
+# results.json itself stays committed as the threshold-gate input)
+model-lifecycle/eval/output/evaluation-card.json
+model-lifecycle/eval/output/evalcard-receipt.json
+model-lifecycle/eval/output/construct-statement.json
+model-lifecycle/eval/output/qualification-measured.json
 
 # Leave-behind generated output
 experience/leave-behind/output/

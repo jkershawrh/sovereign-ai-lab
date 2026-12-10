@@ -11,7 +11,7 @@
   ],
   "opa_policies": ["data-residency.rego", "model-access.rego", "agent-lifecycle.rego"],
   "recommended_models": [
-    {"name": "Granite 3B", "reason": "Small enough to run on personal hardware, open weights, no usage telemetry"},
+    {"name": "Granite 3.2 2B (granite-3.2-sovereign)", "reason": "Small enough to run on personal hardware, open weights, no usage telemetry"},
     {"name": "Phi-3 Mini", "reason": "3.8B parameters, runs on consumer hardware, strong reasoning"}
   ],
   "key_concern": "Every time you ask a cloud AI a question, someone else stores your prompt, processes your data on their infrastructure, and may use your interactions to improve their model. Citizen sovereignty means your AI conversations are private and local.",

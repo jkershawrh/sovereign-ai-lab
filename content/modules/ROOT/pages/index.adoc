@@ -29,7 +29,7 @@ The sovereign AI stack has seven layers, all running on a single Intel Xeon node
 
 |Models
 |Granite (open weights)
-|Fine-tuned on jurisdiction-local data with full AIBOM provenance
+|Open weights with AIBOM provenance and a notarized evaluation gate
 
 |Data Governance
 |OPA + Residency Policies
@@ -40,8 +40,8 @@ The sovereign AI stack has seven layers, all running on a single Intel Xeon node
 |Tamper-evident hash chain recording every governance decision
 
 |Agent Control
-|Semantic Router + SPIFFE
-|Agent identity, prompt classification, injection detection
+|Semantic Router + OPA identity gates
+|Agent identity checks, prompt classification, injection detection
 
 |Gateway
 |Praxis + ContextForge

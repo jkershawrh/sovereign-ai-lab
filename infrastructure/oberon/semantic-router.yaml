@@ -35,6 +35,12 @@ spec:
               value: "http://ledger-gateway:28099/api/entries"
             - name: SR_PORT
               value: "8001"
+            # Optional bearer token for the inference backend — set by
+            # deploy.sh from LITELLM_API_KEY in MAAS mode (oc set env).
+            - name: SR_BACKEND_TOKEN
+              value: ""
+            - name: SR_DESTINATION_REGION
+              value: "local"
             - name: GCL_OPA_ENDPOINT
               value: "http://opa:8181/v1/data/sovereign/data_residency/allow"
             - name: GCL_FORCE_DETERMINISTIC

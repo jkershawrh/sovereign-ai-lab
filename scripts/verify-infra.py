@@ -5,6 +5,7 @@ Sends test events through every component and verifies they appear in the ledger
 Exit 0 only if the full chain is intact with entries from expected writers.
 """
 import json
+import os
 import sys
 import time
 
@@ -13,8 +14,7 @@ import httpx
 LEDGER_HEALTH = "http://localhost:28080"
 LEDGER_API = "http://localhost:28099"
 OPA = "http://localhost:8181"
-VLLM = "http://localhost:8000"
-VLLM_CHAT = f"{VLLM}/v3/chat/completions"
+INFERENCE = os.environ.get("INFERENCE_BASE", "http://localhost:8000")
 ROUTER = "http://localhost:8001"
 
 
@@ -81,17 +81,26 @@ results.append(check("OPA model-promotion policy works", lambda: (
         timeout=5).json()["result"] == True
 )))
 
-# 8. vLLM inference
+# 8. Inference — local compose serves vLLM (/v1); the OpenShift OVMS
+#    port-forward serves /v3. Try both so the check works in either mode.
 def test_inference():
-    r = httpx.post(VLLM_CHAT, json={
-        "model": "granite-3.2-sovereign",
-        "messages": [{"role": "user", "content": "Say 'sovereign AI works' and nothing else."}],
-        "max_tokens": 20,
-    }, timeout=60)
-    r.raise_for_status()
-    content = r.json()["choices"][0]["message"]["content"]
-    assert len(content) > 0
-results.append(check("vLLM inference", test_inference))
+    last_error = None
+    for chat_path in [f"{INFERENCE}/v1/chat/completions",
+                      f"{INFERENCE}/v3/chat/completions"]:
+        try:
+            r = httpx.post(chat_path, json={
+                "model": "granite-3.2-sovereign",
+                "messages": [{"role": "user", "content": "Say 'sovereign AI works' and nothing else."}],
+                "max_tokens": 20,
+            }, timeout=60)
+            r.raise_for_status()
+            content = r.json()["choices"][0]["message"]["content"]
+            assert len(content) > 0
+            return
+        except Exception as e:
+            last_error = e
+    raise last_error
+results.append(check("Inference endpoint", test_inference))
 
 # 9. Semantic router routing decision
 results.append(check("Semantic router routing",

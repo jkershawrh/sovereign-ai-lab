@@ -1,9 +1,8 @@
 # Sovereign AI Lab: Presentation, Demo, and Lab Analysis
 
-**Note:** This analysis was generated against commit 89c5b0c. Several findings have been addressed in subsequent commits. See git log for current state.
+**Note:** This analysis was generated against commit 89c5b0c and is retained as a historical snapshot. A large remediation pass (the `fix/deep-dive-remediation` branch) has since resolved many of the issues catalogued here — including the /v1-vs-/v3 drift, the OPA endpoint and model-identity drift, fail-open policy gates, placeholder labeling, public route exposure, and the 2B/3B unification — and added the eval-cards qualification integration. **Do not treat this document as the current state**; see git log, the README, and the white paper for current behavior.
 
-Repository analyzed: `sovereign-ai-lab/sovereign-ai-lab`
-Checkout: `89c5b0c` on `main`
+Repository analyzed: `sovereign-ai-lab/sovereign-ai-lab` at `89c5b0c` on `main`
 Submodules initialized:
 
 - `ledger/are-immutable-ledger`: `a1b70fb`

@@ -33,11 +33,18 @@ interface PromptTest {
   prompt: string
 }
 
+// Each profile exercises its own jurisdiction policy package — EU tests
+// evaluate the GDPR policy, Gulf tests the UAE data-protection policy, SEA
+// tests the PDPA policy — instead of every perspective falling back to the
+// generic data_residency package. Expectations match the Rego semantics
+// (approved region sets + sensitive classes + GDPR adequacy decision).
 const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: PromptTest[] }> = {
   eu: {
     policies: [
-      { label: 'Health data to US region', policy: 'sovereign/data_residency/allow', input: { destination_region: 'us-east-1', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'General data processed locally', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Health data to US region', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'us-east-1', data_classification: 'health' }, expect: false },
+      { label: 'Health data to EU state without adequacy decision', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'DE', data_classification: 'health' }, expect: false },
+      { label: 'Health data to EU state with adequacy decision', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'DE', data_classification: 'health', adequacy_decision: true }, expect: true },
+      { label: 'General data processed locally', policy: 'sovereign/data_residency_gdpr/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
       { label: 'Model without AIBOM', policy: 'sovereign/model_promotion/allow', input: { aibom_present: false, training_in_jurisdiction: true, all_benchmarks_pass: true }, expect: false },
     ],
     prompts: [
@@ -47,8 +54,9 @@ const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: Prom
   },
   gulf: {
     policies: [
-      { label: 'Government data abroad', policy: 'sovereign/data_residency/allow', input: { destination_region: 'eu-west-1', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'Local financial processing', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Government data abroad', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'eu-west-1', data_classification: 'government' }, expect: false },
+      { label: 'General data to approved Gulf state', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'SA', data_classification: 'general' }, expect: true },
+      { label: 'Local financial processing', policy: 'sovereign/data_residency_gulf/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
     ],
     prompts: [
       { label: 'Data localization rules', prompt: 'What are the data localization requirements for financial institutions in this jurisdiction?' },
@@ -57,8 +65,9 @@ const JURISDICTION_TESTS: Record<string, { policies: PolicyTest[]; prompts: Prom
   },
   seasia: {
     policies: [
-      { label: 'Personal data to foreign region', policy: 'sovereign/data_residency/allow', input: { destination_region: 'us-west-2', data_classification: 'sensitive_personal' }, expect: false },
-      { label: 'In-country processing', policy: 'sovereign/data_residency/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
+      { label: 'Personal data to foreign region', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'us-west-2', data_classification: 'personal' }, expect: false },
+      { label: 'General data to PDPA-approved state', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'SG', data_classification: 'general' }, expect: true },
+      { label: 'In-country processing', policy: 'sovereign/data_residency_seasia/allow', input: { destination_region: 'local', data_classification: 'general' }, expect: true },
     ],
     prompts: [
       { label: 'PDPA compliance', prompt: 'What are the Personal Data Protection Act requirements for cross-border data transfer?' },
@@ -98,8 +107,9 @@ export default function JurisdictionLab({ onExit }: Props) {
   const [profile, setProfile] = useState<JurisdictionProfile | null>(null)
   const { entries } = useLedger()
 
-  // Step 2 state
-  const [policyResults, setPolicyResults] = useState<Record<number, boolean | null>>({})
+  // Step 2 state — 'error' marks a failed evaluation so failures are visible
+  // instead of silently looking like an untested case.
+  const [policyResults, setPolicyResults] = useState<Record<number, boolean | null | 'error'>>({})
   const [policyRunning, setPolicyRunning] = useState<number | null>(null)
 
   // Step 3 state
@@ -117,7 +127,7 @@ export default function JurisdictionLab({ onExit }: Props) {
   }, [selected])
 
   const tests = JURISDICTION_TESTS[selected] ?? JURISDICTION_TESTS.eu
-  const policyCount = Object.values(policyResults).filter(v => v !== null).length
+  const policyCount = Object.values(policyResults).filter(v => v === true || v === false).length
   const promptCount = Object.values(promptResults).filter(v => v !== null).length
 
   const runPolicy = async (idx: number) => {
@@ -125,7 +135,7 @@ export default function JurisdictionLab({ onExit }: Props) {
     try {
       const r = await api.policies.evaluate(tests.policies[idx].policy, tests.policies[idx].input)
       setPolicyResults(prev => ({ ...prev, [idx]: r.result }))
-    } catch { setPolicyResults(prev => ({ ...prev, [idx]: null })) }
+    } catch { setPolicyResults(prev => ({ ...prev, [idx]: 'error' })) }
     finally { setPolicyRunning(null) }
   }
 
@@ -266,6 +276,13 @@ export default function JurisdictionLab({ onExit }: Props) {
                             style={{ background: '#ee0000', border: 'none', color: '#fff', padding: '6px 20px', borderRadius: 6, cursor: 'pointer', fontSize: 13, fontWeight: 600 }}>
                             {isRunning ? 'Evaluating...' : 'Run Test'}
                           </button>
+                        ) : result === 'error' ? (
+                          <span style={{
+                            padding: '6px 16px', borderRadius: 10, fontSize: 14, fontFamily: 'Red Hat Mono, monospace', fontWeight: 700,
+                            background: 'var(--surface-2)', color: 'var(--rh-red)',
+                          }}>
+                            ✗ EVALUATION ERROR
+                          </span>
                         ) : (
                           <span style={{
                             padding: '6px 16px', borderRadius: 10, fontSize: 14, fontFamily: 'Red Hat Mono, monospace', fontWeight: 700,
@@ -281,7 +298,7 @@ export default function JurisdictionLab({ onExit }: Props) {
 
                 {policyCount > 0 && (
                   <div style={{ marginTop: 16, fontSize: 13, fontFamily: 'Red Hat Mono, monospace', color: 'var(--gpu-amber)' }}>
-                    ✓ {policyCount} policy decisions evaluated and recorded
+                    ✓ {policyCount} policy decisions evaluated — the chain step verifies what was recorded
                   </div>
                 )}
 
@@ -336,9 +353,15 @@ export default function JurisdictionLab({ onExit }: Props) {
                                 {result.response}
                               </div>
                             )}
-                            <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
-                              ✓ Classification + inference + routing recorded in ledger
-                            </div>
+                            {result.route && result.route !== 'error' ? (
+                              <div style={{ fontSize: 11, color: 'var(--gpu-amber)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
+                                ✓ Classification + inference + routing recorded in ledger — verified in the next step
+                              </div>
+                            ) : (
+                              <div style={{ fontSize: 11, color: 'var(--rh-red)', marginTop: 8, fontFamily: 'Red Hat Mono, monospace' }}>
+                                ✗ Request failed — nothing recorded
+                              </div>
+                            )}
                           </motion.div>
                         )}
                       </motion.div>
@@ -348,7 +371,7 @@ export default function JurisdictionLab({ onExit }: Props) {
 
                 {promptCount > 0 && (
                   <div style={{ marginTop: 16, fontSize: 13, fontFamily: 'Red Hat Mono, monospace', color: 'var(--gpu-amber)' }}>
-                    ✓ {promptCount} sovereign inferences completed, all hash-chained
+                    ✓ {promptCount} sovereign inferences completed — verify the full chain in the proof step
                   </div>
                 )}
 

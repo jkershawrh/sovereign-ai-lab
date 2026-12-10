@@ -94,7 +94,7 @@ test_cases = [
     {
         "label": "Agent lifecycle -- named agent (expect: allow)",
         "policy": "sovereign/agent_lifecycle/allow",
-        "input": {"agent_identity": "sovereign-granite-3b", "action": "start"},
+        "input": {"agent_identity": "sovereign-granite-2b", "action": "start"},
         "expect": True,
     },
     {

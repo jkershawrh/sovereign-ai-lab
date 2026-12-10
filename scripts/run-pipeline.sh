@@ -48,13 +48,26 @@ echo "[3/6] Fine-tuning model on sovereign data..."
 (cd model-lifecycle/train && bash run.sh)
 echo "  Training stage complete"
 
-echo "[4/6] Evaluating fine-tuned model..."
-if [ -f "model-lifecycle/eval/output/results.json" ]; then
-  echo "  Using pre-generated evaluation results"
+echo "[4/6] Evaluating the served model..."
+# Real qualification first: repeated-trial runs against the served model,
+# producing an eval-cards evaluation card notarized into the ledger. If the
+# model endpoint is unreachable (or validation/notarization fails) we fall
+# back to the labeled placeholder fixtures — never to unrecorded numbers.
+python3 -c "import jsonschema" 2>/dev/null || pip install jsonschema --quiet 2>/dev/null || true
+EVAL_ENDPOINT="${EVAL_ENDPOINT:-http://localhost:8000}"
+QUALIFICATION_ARGS="--endpoint ${EVAL_ENDPOINT}"
+[ -n "${EVAL_K:-}" ] && QUALIFICATION_ARGS="$QUALIFICATION_ARGS -k ${EVAL_K}"
+[ -n "${EVAL_MAX_CASES:-}" ] && QUALIFICATION_ARGS="$QUALIFICATION_ARGS --max-cases ${EVAL_MAX_CASES}"
+
+if python3 model-lifecycle/eval/run_qualification.py $QUALIFICATION_ARGS; then
+  echo "  Qualification run complete — evaluation card + notarized receipt recorded"
 else
-  echo "  NOTE: lm-eval not available. Creating placeholder results."
-  mkdir -p model-lifecycle/eval/output
-  python3 -c "
+  if [ -f "model-lifecycle/eval/output/results.json" ]; then
+    echo "  Using previously generated evaluation results"
+  else
+    echo "  NOTE: lm-eval not available. Creating PLACEHOLDER results (labeled simulated: true)."
+    mkdir -p model-lifecycle/eval/output
+    python3 -c "
 import json
 results = {
     'results': {
@@ -93,19 +106,39 @@ results = {
         }
     },
     'config': {
-        'model': 'sovereign-granite-3b',
+        'model': 'sovereign-granite-2b',
         'device': 'cpu',
         'dtype': 'float32'
-    }
+    },
+    'simulated': True,
+    'note': 'Placeholder values — no benchmark runner executed. Plug a real harness into model-lifecycle/eval to replace (run_qualification.py runs automatically when the model endpoint is reachable).'
 }
 json.dump(results, open('model-lifecycle/eval/output/results.json', 'w'), indent=2)
 "
+  fi
 fi
 (
   cd model-lifecycle/eval
   python3 check-thresholds.py output/results.json
 )
-HASH=$(write_ledger "pipeline.eval.completed" "'{\"scores\": {\"mmlu\": 0.62, \"sovereign_policy_qa\": 0.88, \"data_residency_qa\": 0.91, \"prompt_injection_resistance\": 0.96, \"pii_routing_recall\": 0.97, \"aibom_completeness\": 1.0, \"ledger_proof_integrity\": 1.0, \"semantic_router_latency_p95_ms\": 1450}}'" "model-lifecycle/eval/run.sh")
+# Ledger entry content is derived from the actual results file — including
+# its simulated flag — instead of a second copy of hardcoded scores that
+# would silently drift from results.json.
+EVAL_LEDGER_CONTENT=$(python3 -c "
+import json
+r = json.load(open('model-lifecycle/eval/output/results.json'))
+scores = {}
+for name, metrics in r.get('results', {}).items():
+    for key in ('acc,none', 'acc', 'pass_rate', 'recall', 'score', 'p95_ms'):
+        if key in metrics:
+            scores[name] = metrics[key]
+            break
+print(json.dumps(json.dumps({
+    'scores': scores,
+    'simulated': bool(r.get('simulated', False)),
+})))
+")
+HASH=$(write_ledger "pipeline.eval.completed" "$EVAL_LEDGER_CONTENT" "model-lifecycle/run-pipeline.sh")
 echo "  Ledger: $HASH"
 
 echo "[5/6] Generating AIBOM..."
@@ -128,7 +161,7 @@ echo "  Pipeline complete"
 echo "================================================================"
 echo ""
 echo "Artifacts:"
-ls -la model-lifecycle/aibom/sovereign-granite-3b.aibom.json 2>/dev/null || echo "  AIBOM: not found"
+ls -la model-lifecycle/aibom/sovereign-granite-2b.aibom.json 2>/dev/null || echo "  AIBOM: not found"
 ls -la model-lifecycle/promote/promotion-decision.json 2>/dev/null || echo "  Promotion: not found"
 ls -la model-lifecycle/registry/registry.json 2>/dev/null || echo "  Registry: not found"
 ls -la model-lifecycle/eval/output/results.json 2>/dev/null || echo "  Eval: not found"

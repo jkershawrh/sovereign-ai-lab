@@ -30,8 +30,6 @@ ifdef::user[]
 |===
 | Frontend (Presentation + Demo + Lab) | {frontend_url}
 | Demo API                              | {demo_api_url}
-| Ledger Gateway                        | {ledger_url}
-| OPA Policy Engine                     | {opa_url}
 |===
 endif::[]
 

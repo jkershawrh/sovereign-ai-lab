@@ -7,8 +7,9 @@ Governed Cognitive Loop governance cycle on every prompt:
 
   1. Evidence collection   — regex pattern scores + metadata
   2. Constraint classifier — GCL RuleEngine (deterministic first, LLM fallback)
-  3. Falsification gate    — OPA data-residency policy check
-  4. Signed commit         — write decision to the immutable ledger
+  3. Falsification gate    — OPA data-residency policy check (fail closed)
+  4. Ledger commit         — append decision to the immutable ledger
+                             (idempotency key + input hash)
   5. Proxy / reject        — forward approved prompts to the vLLM/OVMS backend
 
 Same endpoints as the original semantic router:
@@ -44,8 +45,13 @@ logger = logging.getLogger("gcl.prompt-adapter")
 
 BACKEND = os.environ.get("SR_BACKEND", "http://localhost:8000/v1/chat/completions")
 MODEL = os.environ.get("SR_MODEL", "granite-3.2-sovereign")
+# Optional bearer token for the inference backend (e.g. LiteLLM in MAAS mode).
+BACKEND_TOKEN = os.environ.get("SR_BACKEND_TOKEN", "")
 LEDGER_API = os.environ.get("SR_LEDGER_API", "http://ledger-gateway:28099/api/entries")
 PORT = int(os.environ.get("SR_PORT", "8001"))
+# Default destination region for the falsification gate. Requests may override
+# it per call with a "destination_region" field.
+DEFAULT_DESTINATION_REGION = os.environ.get("SR_DESTINATION_REGION", "local")
 OPA_ENDPOINT = os.environ.get(
     "GCL_OPA_ENDPOINT",
     "http://opa:8181/v1/data/sovereign/data_residency/allow",
@@ -172,14 +178,15 @@ def classify_prompt(evidence: list[Evidence]) -> dict:
 
 # ── Falsification gate (OPA) ────────────────────────────────────────────────
 
-async def falsify_with_opa(route: str, text_preview: str) -> dict:
+async def falsify_with_opa(route: str, text_preview: str, destination_region: str) -> dict:
     """
-    Query OPA data-residency policy.  If the route would violate residency
-    rules, return a failure verdict.
+    Query the OPA data-residency policy with the request's real destination
+    region.  If the route would violate residency rules — or the policy
+    engine cannot be reached — return a failure verdict (fail closed).
     """
     opa_input = {
         "input": {
-            "destination_region": "local",
+            "destination_region": destination_region,
             "data_classification": "sensitive_personal" if route == "sensitive-data" else "general",
             "text_preview": text_preview[:40],
         }
@@ -189,20 +196,32 @@ async def falsify_with_opa(route: str, text_preview: str) -> dict:
             resp = await client.post(OPA_ENDPOINT, json=opa_input)
             if resp.status_code == 200:
                 result = resp.json()
-                allowed = result.get("result", True)
+                # Missing "result" key means the policy path is wrong or the
+                # policy did not decide — default to deny, not allow.
+                allowed = result.get("result", False)
                 return {
                     "verdict": "survives" if allowed else "fails",
                     "check": "opa_data_residency",
                     "reasoning": "OPA policy check passed" if allowed else "data residency violation",
+                    "destination_region": destination_region,
                     "opa_result": result,
                 }
+            return {
+                "verdict": "fails",
+                "check": "opa_data_residency",
+                "reasoning": f"OPA returned HTTP {resp.status_code} — rejecting (fail closed)",
+                "destination_region": destination_region,
+            }
     except Exception as e:
-        logger.debug("OPA unavailable, allowing by default: %s", e)
+        logger.warning("OPA unreachable, failing closed: %s", e)
 
+    # Fail closed.  "Allowing by default" here would make the entire
+    # deny-by-default story conditional on the policy engine's uptime.
     return {
-        "verdict": "survives",
+        "verdict": "fails",
         "check": "opa_data_residency",
-        "reasoning": "OPA unavailable — allowing by default (demo mode)",
+        "reasoning": "OPA unavailable — rejecting (fail closed)",
+        "destination_region": destination_region,
     }
 
 
@@ -244,8 +263,9 @@ async def write_ledger(event_type: str, payload: dict, correlation_id: str | Non
 async def proxy_to_backend(messages: list, max_tokens: int = 200) -> dict:
     """Forward the request to the vLLM/OVMS backend."""
     body = {"model": MODEL, "messages": messages, "max_tokens": max_tokens}
+    headers = {"Authorization": f"Bearer {BACKEND_TOKEN}"} if BACKEND_TOKEN else None
     async with httpx.AsyncClient(timeout=120) as client:
-        resp = await client.post(BACKEND, json=body)
+        resp = await client.post(BACKEND, json=body, headers=headers)
         resp.raise_for_status()
         return resp.json()
 
@@ -321,7 +341,21 @@ async def chat_completions(request: Request):
     decision = classify_prompt(evidence)
 
     # ── Step 3: Falsification gate (OPA) ─────────────────────────────────
-    opa_result = await falsify_with_opa(decision["route"], user_text)
+    # Requests may carry a "destination_region" (e.g. routing policies);
+    # default is the locally configured region.
+    destination_region = str(
+        body.get("destination_region", DEFAULT_DESTINATION_REGION)
+    )
+    opa_result = await falsify_with_opa(
+        decision["route"], user_text, destination_region
+    )
+
+    # Keep the residency evidence in sync with the actual policy verdict so
+    # the recorded constraints reflect it (the rule engine runs before OPA,
+    # so the score is finalized here, after the check it depends on).
+    for e in evidence:
+        if e.metric == "residency_violation_score":
+            e.value = 0.0 if opa_result["verdict"] == "survives" else 1.0
 
     if opa_result["verdict"] == "fails":
         await write_ledger(
@@ -329,8 +363,10 @@ async def chat_completions(request: Request):
             {
                 "text_preview": user_text[:80],
                 "route": decision["route"],
+                "destination_region": destination_region,
                 "failed_check": opa_result["check"],
                 "reasoning": opa_result["reasoning"],
+                "residency_violation_score": 1.0,
                 "governance": "gcl",
             },
             correlation_id,
@@ -339,7 +375,7 @@ async def chat_completions(request: Request):
             status_code=400,
             content={
                 "error": "request rejected",
-                "reason": "data residency policy violation",
+                "reason": opa_result["reasoning"],
                 "route": decision["route"],
             },
         )

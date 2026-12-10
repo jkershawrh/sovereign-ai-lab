@@ -20,11 +20,16 @@ spec:
           labels:
             app: tdx-reattest
         spec:
-          runtimeClassName: kata-cc
+          # NOTE: kata-cc (confidential containers) is currently blocked on
+          # this cluster — see docs/kata-cc-tdx-blocker.md. The TDX guest VM
+          # boots, but the agent vsock times out. Until that is resolved the
+          # CronJob runs on the default runtime and records platform evidence
+          # only (clearly labeled below). Re-enable once kata-cc works:
+          # runtimeClassName: kata-cc
           restartPolicy: OnFailure
           containers:
             - name: reattest
-              image: quay.io/redhat-gpte/sovereign-demo-api:latest
+              image: quay.io/sovereign-ai-lab/sovereign-demo-api:latest
               command: ["/bin/bash", "-c"]
               args:
                 - |
@@ -47,12 +52,19 @@ spec:
 
                   QUOTE_HASH=$(echo -n "reattest-${TIMESTAMP}-${CPU_MODEL}-tdx:${TDX_CPU}" | sha256sum | cut -d' ' -f1)
 
+                  # This hash is a digest of platform evidence (timestamp +
+                  # CPU model), NOT a cryptographic TD quote. Quote-backed
+                  # re-attestation requires the kata-cc TD guest + DCAP
+                  # service. The entry labels its own evidence level so
+                  # nothing downstream can mistake it for a verified quote.
                   python3 -c "
                   import json, urllib.request
                   content = {
                       'tcb_status': 'platform-measured',
                       'attestation_level': '${ATTESTATION_LEVEL}',
-                      'quote_hash': '${QUOTE_HASH}',
+                      'platform_evidence_hash': '${QUOTE_HASH}',
+                      'quote_backed': False,
+                      'evidence_note': 'periodic platform CPU evidence only - no cryptographic quote; run infra/tdx/attest.sh inside a TD guest with DCAP/ITA for quote-backed status',
                       'timestamp': '${TIMESTAMP}',
                       'tdx_cpu': '${TDX_CPU}' == 'true',
                       'sgx_present': '${SGX_PRESENT}' == 'true',

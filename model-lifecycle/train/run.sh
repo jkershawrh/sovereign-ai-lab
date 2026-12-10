@@ -3,21 +3,24 @@
 # Uses HuggingFace SFTTrainer with LoRA (PEFT) for parameter-efficient tuning.
 # Falls back to a documented placeholder if dependencies cannot be installed.
 # Input:  ../synth/output/synthetic-qa.jsonl
-# Output: output/sovereign-granite-3b/  (LoRA adapter weights)
+# Output: output/sovereign-granite-2b/  (LoRA adapter weights)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SYNTH_FILE="${SCRIPT_DIR}/../synth/output/synthetic-qa.jsonl"
-OUTPUT_DIR="${SCRIPT_DIR}/output/sovereign-granite-3b"
+OUTPUT_DIR="${SCRIPT_DIR}/output/sovereign-granite-2b"
 LEDGER_API="${LEDGER_API:-http://localhost:28099}"
 
 # Model: prefer local cached weights, fall back to HF hub
-LOCAL_MODEL="${SCRIPT_DIR}/../../inference/models/granite-3.2-2b-instruct-q4"
+LOCAL_MODEL="${SCRIPT_DIR}/../../inference/models/granite-3.2-2b-instruct"
 HF_MODEL="ibm-granite/granite-3.2-2b-instruct"
 
-# ── Idempotency: skip if adapter already exists ───────────────────────────
-if [ -d "$OUTPUT_DIR" ] && [ -f "$OUTPUT_DIR/adapter_config.json" ]; then
-  echo "LoRA adapter already present at $OUTPUT_DIR. Skipping."
+# ── Idempotency: skip if training output already exists ─────────────────────
+# Check both markers: a real run writes adapter_config.json, the documented
+# fallback writes only training-config.json. Checking only adapter_config.json
+# made every re-run retry a multi-GB pip install when the placeholder is used.
+if [ -d "$OUTPUT_DIR" ] && { [ -f "$OUTPUT_DIR/adapter_config.json" ] || [ -f "$OUTPUT_DIR/training-config.json" ]; }; then
+  echo "Training output already present at $OUTPUT_DIR. Skipping."
   exit 0
 fi
 

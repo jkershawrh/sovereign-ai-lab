@@ -36,12 +36,24 @@ spec:
               value: "memory"
             - name: BASIC_AUTH_USER
               value: "sovereign-admin"
+            # Credentials come from the contextforge-secrets Secret, created
+            # by deploy.sh (random values unless overridden via env). Never
+            # commit real credentials to a manifest.
             - name: BASIC_AUTH_PASSWORD
-              value: "sovereign-demo-2026"
+              valueFrom:
+                secretKeyRef:
+                  name: contextforge-secrets
+                  key: basic-auth-password
             - name: JWT_SECRET_KEY
-              value: "sovereign-jwt-secret-change-in-prod"
+              valueFrom:
+                secretKeyRef:
+                  name: contextforge-secrets
+                  key: jwt-secret-key
             - name: AUTH_ENCRYPTION_SECRET
-              value: "sovereign-enc-secret-change-in-prod"
+              valueFrom:
+                secretKeyRef:
+                  name: contextforge-secrets
+                  key: auth-encryption-secret
             - name: MCPGATEWAY_CATALOG_ENABLED
               value: "false"
             - name: MCPGATEWAY_UI_AIRGAPPED

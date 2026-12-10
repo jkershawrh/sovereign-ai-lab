@@ -45,16 +45,17 @@ HASH=$(curl -s -X POST "${LEDGER_API}/api/entries" \
 
 echo "  Platform bootstrap: $HASH"
 
-# Container isolation entry
-ISOLATION_CONTENT=$(python3 -c "
-import json
+# Container isolation entry — records what is actually detected. The
+# container-level details (securityContext, capabilities) live in the
+# deployment manifests and are not measured here, so they are no longer
+# asserted as booleans in the proof entry.
+ISOLATION_CONTENT=$(PLATFORM="$PLATFORM" RUNTIME="$RUNTIME" NAMESPACE="$NAMESPACE" TIMESTAMP="$TIMESTAMP" python3 -c "
+import json, os
 print(json.dumps(json.dumps({
-    'isolation_type': '$RUNTIME',
-    'namespace_isolation': True,
-    'network_policy': '$PLATFORM' == 'openshift',
-    'non_root': True,
-    'read_only_rootfs': False,
-    'timestamp': '$TIMESTAMP'
+    'isolation_type': os.environ['RUNTIME'],
+    'namespace_isolation': os.environ['PLATFORM'] == 'openshift',
+    'evidence_source': 'environment detection — container securityContext details live in the deployment manifests and are not measured by this script',
+    'timestamp': os.environ['TIMESTAMP'],
 })))
 ")
 

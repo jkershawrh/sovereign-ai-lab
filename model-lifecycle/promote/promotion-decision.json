@@ -1,7 +1,7 @@
 {
   "decision": "allow",
   "ledger_entry_hash": "offline-1e8c687a0918c085d6f22b6aaff4009fb360c9234d572a55c95b1d6c",
-  "aibom_hash": "cca90cb67fd430ea4e922202edc3618fce82ec080cf0ab1f7ae1e1ea3171daa9",
+  "aibom_hash": "2b571a90b7b6b2ec3902be2fa9086206b81598779cd18c301f003c61cc478a9c",
   "promoted_at": "2026-07-05T01:48:23.529471Z",
   "ledger_status": "offline"
 }

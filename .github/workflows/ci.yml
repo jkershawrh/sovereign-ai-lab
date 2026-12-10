@@ -25,9 +25,14 @@ jobs:
       - name: Benchmark thresholds
         run: cd model-lifecycle/eval && python check-thresholds.py output/results.json
 
+      - name: Qualification runner tests (eval-cards integration)
+        run: |
+          pip install jsonschema
+          cd model-lifecycle/eval && python test_run_qualification.py
+
       - name: JSON artifacts valid
         run: |
-          for f in model-lifecycle/aibom/sovereign-granite-3b.aibom.json \
+          for f in model-lifecycle/aibom/sovereign-granite-2b.aibom.json \
                    model-lifecycle/promote/promotion-decision.json \
                    model-lifecycle/registry/registry.json \
                    model-lifecycle/eval/output/results.json \
@@ -87,7 +92,13 @@ jobs:
           bash -n infrastructure/oberon/deploy.sh
           bash -n scripts/run-pipeline.sh
           bash -n scripts/preflight-infra.sh
+          bash -n scripts/preflight-gateway.sh
           bash -n scripts/reset-infra.sh
+          bash -n scripts/seed-model.sh
+          bash -n scripts/reattest-cron.sh
           bash -n scripts/write-platform-proof.sh
           bash -n scripts/write-agent-registration.sh
           bash -n scripts/write-data-governance.sh
+          bash -n infra/tdx/attest.sh
+          bash -n infra/tdx/create-td.sh
+          bash -n infra/tdx/verify-quote.sh

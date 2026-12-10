@@ -9,18 +9,29 @@ fi
 echo "Verifying attestation report..."
 
 TCB_STATUS=$(python3 -c "import json; print(json.load(open('infra/tdx/attestation-report.json')).get('tcb_status','unknown'))")
-SIMULATED=$(python3 -c "import json; print(json.load(open('infra/tdx/attestation-report.json')).get('simulated', False))")
+ATTESTATION_LEVEL=$(python3 -c "import json; print(json.load(open('infra/tdx/attestation-report.json')).get('attestation_level','unknown'))")
 
-echo "TCB Status: $TCB_STATUS"
-echo "Simulated:  $SIMULATED"
+echo "TCB Status:         $TCB_STATUS"
+echo "Attestation Level:  $ATTESTATION_LEVEL"
 
-if [ "$TCB_STATUS" = "OK" ] || [ "$TCB_STATUS" = "UpToDate" ]; then
-  echo "Verification PASSED (real attestation)"
-  exit 0
-elif echo "$TCB_STATUS" | grep -q "simulated"; then
-  echo "Verification PASSED (simulated -- real verification requires TDX hardware)"
-  exit 0
-else
-  echo "Verification status: $TCB_STATUS (check attestation-report.json for details)"
-  exit 0
-fi
+case "$TCB_STATUS" in
+  OK|UpToDate)
+    echo "Verification PASSED (real attestation)."
+    exit 0
+    ;;
+  platform-measured)
+    echo "Verification PARTIAL: real platform measurements (TPM/SGX/CPU evidence),"
+    echo "but no Intel Trust Authority appraisal. Acceptable for simulation;"
+    echo "not sufficient for production attestation claims."
+    exit 0
+    ;;
+  *simulated*|*Simulated*)
+    echo "Verification PASSED (simulated -- real verification requires TDX hardware)."
+    exit 0
+    ;;
+  *)
+    echo "Verification FAILED: TCB status '$TCB_STATUS' (level: $ATTESTATION_LEVEL)."
+    echo "Check infra/tdx/attestation-report.json for details."
+    exit 1
+    ;;
+esac

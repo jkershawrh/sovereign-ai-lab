@@ -29,7 +29,7 @@ Each `entry_type` forms its own hash chain. Inspect the attestation chain:
 
 [source,bash,role="execute",subs=attributes+]
 ----
-curl -sf {ledger_url}/api/verify/tdx.attestation.completed | python3 -c "
+curl -sf {demo_api_url}/api/ledger/verify/tdx.attestation.completed | python3 -c "
 import sys, json
 d = json.load(sys.stdin)
 print(f'Chain:    {d[\"entry_type\"]}')

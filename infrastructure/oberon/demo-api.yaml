@@ -22,13 +22,16 @@ spec:
           command: ["sh", "-c"]
           args:
             - |
-              mkdir -p /workspace/infra/tdx /workspace/model-lifecycle/aibom /workspace/model-lifecycle/promote /workspace/model-lifecycle/registry /workspace/experience/showroom/profiles
+              mkdir -p /workspace/infra/tdx /workspace/model-lifecycle/aibom /workspace/model-lifecycle/promote /workspace/model-lifecycle/registry /workspace/model-lifecycle/eval/output /workspace/experience/showroom/profiles
               cp /artifacts/attestation-report.json /workspace/infra/tdx/
               cp /artifacts/attestation-summary.txt /workspace/infra/tdx/
               cp /artifacts/td-config.json /workspace/infra/tdx/
-              cp /artifacts/sovereign-granite-3b.aibom.json /workspace/model-lifecycle/aibom/
+              cp /artifacts/sovereign-granite-2b.aibom.json /workspace/model-lifecycle/aibom/
               cp /artifacts/promotion-decision.json /workspace/model-lifecycle/promote/
               cp /artifacts/registry.json /workspace/model-lifecycle/registry/
+              # Optional qualification evidence — copy when present.
+              cp /artifacts/evaluation-card.json /workspace/model-lifecycle/eval/output/ 2>/dev/null || true
+              cp /artifacts/evalcard-receipt.json /workspace/model-lifecycle/eval/output/ 2>/dev/null || true
               cp /profiles/* /workspace/experience/showroom/profiles/
           volumeMounts:
             - name: artifacts

@@ -15,7 +15,7 @@ Seven layers of sovereign AI running on a single Intel Xeon node:
 | Models | Granite (open weights) | Your model is yours — open weights, AIBOM provenance, OPA promotion gate |
 | Data Governance | OPA + Residency Policies | Your data stays here — deny-by-default per jurisdiction (GDPR, Gulf, PDPA) |
 | Proof Chain | are-immutable-ledger | Every decision is provable — tamper-evident hash chain |
-| Agent Control | Semantic Router + SPIFFE | Your agents are governed — identity, classification, injection detection |
+| Agent Control | Semantic Router + OPA identity gates | Your agents are governed — identity checks, classification, injection detection |
 | Gateway | Praxis + ContextForge | Your gateway is controlled — filter pipeline, MCP federation |
 
 ## Quick Start
@@ -25,29 +25,31 @@ Seven layers of sovereign AI running on a single Intel Xeon node:
 - TDX-enabled Intel Xeon (for real attestation; simulation mode works on any hardware)
 - Docker/Podman with compose support
 - Python 3.11+
-- Git with LFS
+- Git (submodules are included via `git clone --recurse-submodules` or `make up`)
 
 ### Local Simulation
 
 ```bash
-git clone https://github.com/sovereign-ai-lab/sovereign-ai-lab.git
+git clone --recurse-submodules https://github.com/jkershawrh/sovereign-ai-lab.git
 cd sovereign-ai-lab
 cp .env.example .env   # fill in ITA_API_KEY, HF_TOKEN
-make up                 # start postgres, ledger, OPA, vLLM, semantic router
-make attest             # run TDX attestation
-make pipeline           # run model lifecycle pipeline
-make verify-infra       # verify core local infrastructure
+make seed              # download Granite 2B (HF format) — required before vLLM starts
+make up                # start postgres, ledger, OPA, vLLM, semantic router
+make attest            # run TDX attestation
+make pipeline           # run model lifecycle pipeline (+ real qualification when the model is up)
+make up-gateway         # start the full local demo: gateway services + frontend on :9001
+make verify             # verify-infra + verify-gateway + verify-experience
 ```
 
-The local path is a simulation-oriented developer workflow. The full guided demo stack is the OpenShift/dev-cluster-1 deployment.
+The local path is a simulation-oriented developer workflow. The full guided demo stack is the OpenShift (Oberon) deployment.
 
-### Deploy to OpenShift (dev-cluster-1)
+### Deploy to OpenShift (Oberon)
 
 ```bash
 NS=sovereign-ai-lab make deploy-cluster
 ```
 
-This deploys the namespace, postgres, ledger, ledger-gateway, model conversion, OPA, OVMS, semantic router, Praxis, ContextForge, MCP server, demo API, frontend, required ConfigMaps, and public OpenShift Routes.
+This deploys the namespace, postgres, ledger, ledger-gateway, model conversion, OPA, OVMS, semantic router, Praxis, ContextForge, MCP server, demo API, frontend, and required ConfigMaps. Public routes are created for the frontend and demo API only; OPA and the ledger are reached through the demo API's proxied endpoints (or port-forward for direct access).
 
 ## Presentation Artifacts
 
@@ -106,9 +108,11 @@ make verify             # all three
 
 The model lifecycle benchmark gate is `model-lifecycle/eval/thresholds.json`. It covers foundation quality, sovereign policy QA, data residency QA, prompt-injection resistance, PII routing recall, AIBOM completeness, ledger proof integrity, and semantic-router latency.
 
+When the serving endpoint is reachable, `make pipeline` first runs a real repeated-trial qualification (`model-lifecycle/eval/run_qualification.py`): k live trials per case over the synthetic policy-QA suite with the source excerpt in context, deterministic disclosed grading, pass@k / pass-all-k reliability with Wilson 95% intervals, and an [eval-cards](https://github.com/jkershawrh/eval-cards) evaluation card (construct statement + gaming analysis, schemas pinned under `model-lifecycle/eval/schemas/`) notarized into the ledger via the are-immutable-ledger receipt contract. The measured `sovereign_policy_qa` value replaces its fixture entry in `results.json` — a measurement that fails the gate fails the gate. Without a reachable model the stage falls back to the labeled placeholder fixtures (`simulated: true`); nothing scores as measured that was not measured.
+
 ## Semantic Router Runtime
 
-The semantic router is configured by environment variables:
+The semantic router (GCL prompt adapter) is configured by environment variables:
 
 | Variable | Local default | OpenShift value |
 |----------|---------------|-----------------|
@@ -116,6 +120,10 @@ The semantic router is configured by environment variables:
 | `SR_MODEL` | `granite-3.2-sovereign` | `granite-3.2-sovereign` |
 | `SR_LEDGER_API` | `http://ledger-gateway:28099/api/entries` | `http://ledger-gateway:28099/api/entries` |
 | `SR_PORT` | `8001` | `8001` |
+| `SR_DESTINATION_REGION` | `local` | `local` — default destination region for the OPA falsification gate; requests may override per call with a `destination_region` field |
+| `SR_BACKEND_TOKEN` | *(unset)* | set from `LITELLM_API_KEY` in MAAS mode — bearer token for the inference backend |
+
+The falsification gate fails closed: if OPA cannot be reached, requests are rejected rather than allowed.
 
 ## Jurisdiction Profiles
 
@@ -129,15 +137,16 @@ The lab supports five sovereignty perspectives:
 
 ## OPA Policies
 
-Seven deny-by-default Rego policies with full test coverage (30/30):
+Eight deny-by-default Rego policies with full test coverage (39/39):
 
 - `data-residency.rego` — generic data residency enforcement
 - `data-residency-gdpr.rego` — EU GDPR Article 44
 - `data-residency-gulf.rego` — Gulf data localization
 - `data-residency-seasia.rego` — PDPA cross-border rules
+- `data-storage.rego` — encryption-at-rest and in-jurisdiction storage required
 - `model-access.rego` — agent identity required
 - `model-promotion.rego` — AIBOM + jurisdiction + benchmarks
-- `agent-lifecycle.rego` — SPIFFE identity for agent actions
+- `agent-lifecycle.rego` — identity-gated agent actions (SPIFFE binding is future work; the policy currently requires a non-empty, non-`unknown` identity)
 
 ## Repository Structure
 
@@ -145,18 +154,20 @@ Seven deny-by-default Rego policies with full test coverage (30/30):
 sovereign-ai-lab/
 ├── Makefile                    # all orchestration targets
 ├── docker-compose.infra.yml   # local: ledger + OPA + inference
+├── docker-compose.gateway.yml # local overlay: gateway services + frontend
 ├── .env.example
 ├── ledger/                    # are-immutable-ledger submodule
 ├── gateway/                   # Praxis + ContextForge submodules, MCP server, config
+├── gcl/                       # GCL prompt adapter (semantic router) + GCL submodule
 ├── infra/                     # TDX scripts + OPA policies
-├── model-lifecycle/           # pipeline: ingest → synth → train → eval → AIBOM → promote
+├── model-lifecycle/           # pipeline: ingest → synth → train → eval (qualification + eval-cards) → AIBOM → promote
 ├── inference/                 # vLLM/OVMS config + semantic router
 ├── experience/
 │   ├── frontend/              # React + Vite (slides → demo → lab)
 │   ├── demo/                  # FastAPI demo API + 5 CLI scenarios
 │   ├── showroom/              # jurisdiction profiles (JSON)
 │   └── leave-behind/          # PDF generation
-├── infrastructure/dev-cluster-1/     # OpenShift k8s manifests
+├── infrastructure/oberon/     # OpenShift k8s manifests + deploy.sh
 ├── content/                   # Antora showroom content for RHDPS
 ├── scripts/                   # preflight, verify, pipeline, proof writers
 └── site.yml                   # Antora playbook for local preview
@@ -165,7 +176,7 @@ sovereign-ai-lab/
 ## Hardware
 
 Developed and tested on:
-- **dev-cluster-1** — Intel Xeon 6767P, 128 cores, 503 GiB RAM, TDX enabled
+- **Oberon (dev-cluster-1)** — Intel Xeon 6767P, 128 cores, 503 GiB RAM, TDX enabled
 - **Mac** — simulation mode (no TDX, no real attestation)
 
 ## License
@@ -176,5 +187,5 @@ Apache 2.0
 
 - **Red Hat** — OpenShift AI, Praxis, OPA integration
 - **Intel** — TDX, Intel Trust Authority, Xeon hardware
-- **IBM Research** — Granite models, ContextForge, SDG Hub
-- **Open Source** — are-immutable-ledger, vLLM Semantic Router, OpenVINO Model Server
+- **IBM Research** — Granite models, ContextForge
+- **Open Source / in-house standards** — are-immutable-ledger, vLLM, OpenVINO Model Server, [eval-cards](https://github.com/jkershawrh/eval-cards)

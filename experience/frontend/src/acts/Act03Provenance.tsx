@@ -15,7 +15,7 @@ function thresholdLabel(benchmark: Benchmark) {
 }
 
 export default function Act03Provenance({ onComplete }: { onComplete?: () => void }) {
-  const { aibom, promotion, loading } = useModel()
+  const { aibom, promotion, evalcard, loading } = useModel()
 
   if (loading) return <div style={{ padding: '48px 32px', color: 'var(--text-dim)' }}>Loading model provenance...</div>
 
@@ -89,6 +89,42 @@ export default function Act03Provenance({ onComplete }: { onComplete?: () => voi
                 </div>
               </div>
             ))}
+
+            {/* Notarized qualification evidence (eval-cards producer) */}
+            {evalcard ? (
+              <div style={{ marginTop: 16, padding: 16, background: 'var(--surface-2)', borderRadius: 8, fontSize: 13 }}>
+                <div style={{ fontFamily: 'Red Hat Mono, monospace', color: 'var(--intel-cyan)', marginBottom: 8 }}>
+                  NOTARIZED EVALUATION CARD
+                </div>
+                {(() => {
+                  const system = evalcard.card.systems[0]
+                  const receipt = evalcard.receipt
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontFamily: 'Red Hat Mono, monospace' }}>
+                      <div>
+                        pass-all-{system.repetition.trials_per_case}:{' '}
+                        <strong>{(system.pass_all_k.value * 100).toFixed(0)}%</strong>{' '}
+                        ({system.pass_all_k.passed}/{system.pass_all_k.total} cases, k={system.repetition.trials_per_case})
+                        {' '}95% CI [{system.pass_all_k.wilson_95[0].toFixed(2)}, {system.pass_all_k.wilson_95[1].toFixed(2)}]
+                      </div>
+                      <div style={{ color: 'var(--text-dim)' }}>
+                        {system.repetition.total_trials} live trials · evidence {system.evidence_label}
+                        {system.reliability_claimable ? ' · reliability claimable' : ' · reliability NOT claimable'}
+                      </div>
+                      <div style={{ color: receipt ? 'var(--gpu-amber)' : 'var(--text-disabled)' }}>
+                        {receipt
+                          ? `receipt ${receipt.entry_hash.slice(0, 20)}... · chain position ${receipt.chain_position}`
+                          : 'card validated but not notarized in this workspace'}
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+            ) : (
+              <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-disabled)', fontFamily: 'Red Hat Mono, monospace' }}>
+                No evaluation card in this workspace — run `make pipeline` with the model stack up to produce notarized evidence.
+              </div>
+            )}
           </motion.div>
 
           {/* Promotion */}

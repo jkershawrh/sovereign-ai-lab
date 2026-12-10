@@ -6,17 +6,17 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_LIFECYCLE_DIR = BASE_DIR.parent
 
 aibom = json.loads(
-    (MODEL_LIFECYCLE_DIR / "aibom" / "sovereign-granite-3b.aibom.json").read_text()
+    (MODEL_LIFECYCLE_DIR / "aibom" / "sovereign-granite-2b.aibom.json").read_text()
 )
 promotion = json.loads(
     (MODEL_LIFECYCLE_DIR / "promote" / "promotion-decision.json").read_text()
 )
 
 entry = {
-    "name": "sovereign-granite-3b-instruct",
+    "name": "sovereign-granite-2b-instruct",
     "version": "1.0.0",
     "status": "production",
-    "aibom_path": "model-lifecycle/aibom/sovereign-granite-3b.aibom.json",
+    "aibom_path": "model-lifecycle/aibom/sovereign-granite-2b.aibom.json",
     "aibom_hash": aibom["provenance_hash"],
     "promotion_ledger_hash": promotion["ledger_entry_hash"],
     "serving_endpoint": "http://localhost:9000/v1",

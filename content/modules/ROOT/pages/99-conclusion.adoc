@@ -6,7 +6,7 @@
 In this lab you configured and tested a sovereign AI stack:
 
 * ✓ *Hardware Trust* — TDX attestation verified and recorded in the ledger
-* ✓ *Model Provenance* — AIBOM inspected, promotion gate tested
+* ✓ *Model Provenance* — AIBOM inspected, promotion gate tested, notarized evaluation card verified (when produced)
 * ✓ *Sovereign Inference* — Prompts classified, routed, and served by an open-weight model on your infrastructure
 * ✓ *Policy Enforcement* — OPA deny-by-default policies evaluated for your jurisdiction
 * ✓ *Proof Chain* — Every governance decision hash-chained and independently verifiable
@@ -17,12 +17,13 @@ Fork the repository and run the local simulation stack:
 
 [source,bash]
 ----
-git clone https://github.com/sovereign-ai-lab/sovereign-ai-lab.git
+git clone --recurse-submodules https://github.com/jkershawrh/sovereign-ai-lab.git
 cd sovereign-ai-lab
+make seed    # download the Granite 2B weights
 make up
 ----
 
-For the guided OpenShift demo path, deploy the full stack to dev-cluster-1:
+For the guided OpenShift demo path, deploy the full stack to your OpenShift cluster:
 
 [source,bash]
 ----
@@ -58,5 +59,5 @@ We would love to hear your feedback on this lab. Please reach out to your Red Ha
 
 * *Red Hat* — OpenShift AI, Praxis, OPA integration
 * *Intel* — TDX, Intel Trust Authority, Xeon hardware
-* *IBM Research* — Granite models, ContextForge, SDG Hub
-* *Open Source* — are-immutable-ledger, vLLM Semantic Router, OpenVINO Model Server
+* *IBM Research* — Granite models, ContextForge
+* *Open Source / in-house standards* — are-immutable-ledger, vLLM, OpenVINO Model Server, eval-cards

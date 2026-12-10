@@ -1,5 +1,6 @@
-# Dedicated Granite 3.2 3B for sovereign AI lab
-# Served via OpenVINO Model Server — OpenAI-compatible /v3/chat/completions
+# Dedicated Granite 3.2 2B for sovereign AI lab
+# Converted to OpenVINO INT4 by convert-sovereign-model.yaml, served via
+# OpenVINO Model Server — OpenAI-compatible /v3/chat/completions
 # Separate from Triforce's 9 models — this is the sovereign-governed model
 ---
 apiVersion: apps/v1
