@@ -11,7 +11,7 @@ Seven layers of sovereign AI running on a single Intel Xeon node:
 | Layer | Component | What It Proves |
 |-------|-----------|---------------|
 | Hardware Trust | Intel TDX | Your compute is yours — cryptographic attestation from the CPU |
-| Platform | OpenShift AI | Your platform is yours — confidential containers, no code changes |
+| Platform | OpenShift | Your platform is yours — namespace-isolated, TDX confidential-container ready (kata-cc runtime pending an upstream guest-initrd fix; TDX evidence runs at host level today) |
 | Models | Granite (open weights) | Your model is yours — open weights, AIBOM provenance, OPA promotion gate |
 | Data Governance | OPA + Residency Policies | Your data stays here — deny-by-default per jurisdiction (GDPR, Gulf, PDPA) |
 | Proof Chain | are-immutable-ledger | Every decision is provable — tamper-evident hash chain |
@@ -185,7 +185,7 @@ Apache 2.0
 
 ## Attribution
 
-- **Red Hat** — OpenShift AI, Praxis, OPA integration
+- **Red Hat** — OpenShift (OpenShift AI-ready), Praxis, OPA integration
 - **Intel** — TDX, Intel Trust Authority, Xeon hardware
 - **IBM Research** — Granite models, ContextForge
 - **Open Source / in-house standards** — are-immutable-ledger, vLLM, OpenVINO Model Server, [eval-cards](https://github.com/jkershawrh/eval-cards)

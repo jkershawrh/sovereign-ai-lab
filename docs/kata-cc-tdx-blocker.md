@@ -18,7 +18,7 @@
 | Sandboxed Containers operator | v1.13.0 | KataConfig completed, `kata-cc` RuntimeClass created |
 | Intel TDX DCAP operator | v0.1.0 | TdxQuoteGenerationService `intel-tdx-dcap` Ready |
 | CRI-O handler | Configured | `50-kata-tdx` → `/etc/kata-containers/kata-tdx/configuration.toml` |
-| Regular `kata` runtime | Working | 4+ VMs running for 21 days (triforce demo) |
+| Regular `kata` runtime | Working | 4+ VMs running for 21 days (the partner multi-agent demo) |
 | SGX devices | Present | `/dev/sgx_enclave`, `/dev/sgx_provision`, `/dev/sgx_vepc` |
 | TPM | Present | `/dev/tpm0`, `/dev/tpmrm0`, PCR values readable |
 

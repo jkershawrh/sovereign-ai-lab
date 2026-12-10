@@ -24,8 +24,8 @@ The sovereign AI stack has seven layers, all running on a single Intel Xeon node
 |Confidential computing with cryptographic attestation
 
 |Platform
-|OpenShift AI
-|Kubernetes orchestration with confidential containers
+|OpenShift
+|Namespace-isolated orchestration; TDX confidential-container ready (kata-cc pending an upstream fix — TDX evidence runs at host level today)
 
 |Models
 |Granite (open weights)

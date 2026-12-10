@@ -36,7 +36,7 @@ dev-cluster-1 (DEV) ──→ Infra01 (TEST) ──→ Integration (STAGING) ─
 
 **Effort:** ~1 day. Wrap existing k8s manifests into Helm templates with `{{ .Values }}` substitution.
 
-**Reference:** Triforce uses `infrastructure/helm/` with `values-dev-cluster-1.yaml` overrides per cluster.
+**Reference:** The reference multi-agent platform packages this as `infrastructure/helm/` with per-cluster values overrides.
 
 ---
 
@@ -47,7 +47,7 @@ dev-cluster-1 (DEV) ──→ Infra01 (TEST) ──→ Integration (STAGING) ─
 | Option | Feasibility | Issues |
 |--------|------------|--------|
 | Deploy dedicated OVMS on infra01 | Possible | Needs PVC, model conversion job, ~8GB RAM, HuggingFace access |
-| Use prod-cluster-1 LiteLLM | Blocked | Jonathan says model changes on prod-cluster-1 are blocked |
+| Use prod-cluster-1 LiteLLM | Blocked | Team confirmation: model changes on prod-cluster-1 are blocked |
 | Add `granite-3.2-sovereign` alias to existing prod-cluster-1 LiteLLM | Unknown | Depends on who controls prod-cluster-1 config |
 | Point at dev-cluster-1's OVMS across clusters | Bad idea | Cross-cluster latency, network dependency |
 
@@ -120,7 +120,7 @@ dev-cluster-1 (DEV) ──→ Infra01 (TEST) ──→ Integration (STAGING) ─
 | frontend | 100m | 128Mi |
 | **Total** | **~9 CPU** | **~8.5 Gi** |
 
-The AgnosticV config requests 8 CPU / 12 GB. This should fit within infra01's tenant quotas (Triforce gets 20 CPU / 32 Gi for partner tier).
+The AgnosticV config requests 8 CPU / 12 GB. This should fit within infra01's partner-tier tenant quotas.
 
 **Not a blocker** if the tenant tier is set correctly.
 
@@ -142,9 +142,9 @@ The AgnosticV config requests 8 CPU / 12 GB. This should fit within infra01's te
 | # | Item | Owner | Priority | Status |
 |---|------|-------|----------|--------|
 | 1 | Create Helm chart wrapping k8s manifests | Dev | HIGH | TODO |
-| 2 | Determine model serving strategy for infra01 | Jonathan | HIGH | OPEN |
-| 3 | Check infra01 storage classes (NFS for model PVC) | Jonathan | MEDIUM | OPEN |
-| 4 | Check infra01 outbound internet (HuggingFace access) | Jonathan | MEDIUM | OPEN |
+| 2 | Determine model serving strategy for infra01 | Platform owner | HIGH | OPEN |
+| 3 | Check infra01 storage classes (NFS for model PVC) | Platform owner | MEDIUM | OPEN |
+| 4 | Check infra01 outbound internet (HuggingFace access) | Platform owner | MEDIUM | OPEN |
 | 5 | Consider baking converted model into container image | Dev | MEDIUM | TODO |
 | 6 | Test Helm deploy against dev-cluster-1 first | Dev | HIGH | TODO |
 | 7 | Deploy to infra01 and run verify matrix | Both | HIGH | BLOCKED on 1-4 |

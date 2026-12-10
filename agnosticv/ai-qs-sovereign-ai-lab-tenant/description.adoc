@@ -22,4 +22,4 @@ Deploys the Sovereign AI Lab on a shared base cluster via the OpenShift Sandbox 
 
 * *Intel* (Trust): Xeon 6 with TDX confidential computing — hardware-attested trust domains
 * *IBM* (Models): Granite open-weight models with full AIBOM provenance
-* *Red Hat* (Platform): OpenShift AI + OPA + Praxis + ContextForge — sovereign governance stack
+* *Red Hat* (Platform): OpenShift (OpenShift AI-ready) + OPA + Praxis + ContextForge — sovereign governance stack
