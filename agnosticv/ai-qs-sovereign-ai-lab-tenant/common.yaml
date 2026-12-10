@@ -138,7 +138,7 @@ __meta__:
   asset_uuid: 8ad43686-b839-45b3-9b21-9ac2f9cc02e7
   owners:
     maintainer:
-    - name: Jonathan Kershaw
+    - name: Sovereign AI Lab Team
       email: maintainer@example.com
   sandbox_api:
     actions:

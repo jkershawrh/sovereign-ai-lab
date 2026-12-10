@@ -12,7 +12,7 @@ This paper defines sovereign AI as an operating capability:
 4. Govern model, data, and agent behavior through enforceable policy.
 5. Prove the state of the system with cryptographic, policy, and ledger evidence.
 
-The Sovereign AI Lab implements that capability as a demo-ready reference stack using Intel TDX, OpenShift AI, Granite open-weight models, Open Policy Agent, a semantic router, gateway controls, and a tamper-evident ledger. The lab is designed for presentation, demonstration, and hands-on exercises. It is not a claim that every control is production-complete; rather, it shows how the required controls fit together and where simulated evidence must be replaced by production evidence.
+The Sovereign AI Lab implements that capability as a demo-ready reference stack using Intel TDX, Red Hat OpenShift (OpenShift AI-ready), Granite open-weight models, Open Policy Agent, a semantic router, gateway controls, and a tamper-evident ledger. The lab is designed for presentation, demonstration, and hands-on exercises. It is not a claim that every control is production-complete; rather, it shows how the required controls fit together and where simulated evidence must be replaced by production evidence.
 
 ## Why Sovereignty Became a Systems Problem
 

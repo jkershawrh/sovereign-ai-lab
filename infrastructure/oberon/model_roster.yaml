@@ -1,5 +1,5 @@
-# Model Roster — Sovereign AI Lab on dev-cluster-1
-# Dedicated model instance, separate from Triforce's 9 models
+# Model Roster — Sovereign AI Lab (Oberon dev cluster)
+# Dedicated model instance for the sovereign-governed stack
 # Served via OVMS — OpenAI-compatible /v3/chat/completions
 
 cluster:
@@ -23,14 +23,13 @@ models:
       Dedicated instance for sovereign AI lab. Base Granite 3.2 2B
       converted to OpenVINO INT4 (served untuned; the LoRA fine-tune
       from the model lifecycle pipeline is not yet attached to the
-      serving path). Served independently from Triforce models to
-      demonstrate sovereign model governance.
+      from the model lifecycle pipeline is not yet attached to the
+      serving path). Served as a dedicated instance to demonstrate
+      sovereign model governance.
 
 resource_budget:
   total_ram_gib: 16
   total_cpu_cores: 16
   headroom_note: >
-    dev-cluster-1 has 503 GiB RAM / 256 threads.
-    Triforce uses ~122 GiB / ~136 cores.
+    Oberon (dev-cluster-1) has 503 GiB RAM / 256 threads.
     Sovereign AI lab adds ~16 GiB / ~16 cores.
-    Remaining: ~365 GiB / ~104 cores.
