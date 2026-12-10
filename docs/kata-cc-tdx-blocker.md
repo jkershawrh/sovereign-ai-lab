@@ -161,9 +161,9 @@ Manual QEMU TDX launch on the Oberon node confirms:
 
 ## Current mitigation
 
-The sovereign AI lab runs without `runtimeClassName: kata-cc`. The attestation script (`infra/tdx/attest.sh`) detects the TDX hardware at the host level and reports `attestation_level: tdx-host-confirmed` with the CPU model, TDX module version, and TPM PCR values. When kata-cc becomes operational, the same script will automatically detect `/dev/tdx_guest` inside the VM and upgrade to `attestation_level: td-enclave`.
+The sovereign AI lab runs without `runtimeClassName: kata-cc` (the tdx-reattest CronJob's runtimeClass request has been removed until this blocker resolves; it records its periodic evidence as `platform_evidence_hash` + `quote_backed: false`). The attestation script (`infra/tdx/attest.sh`) detects the TDX hardware at the host level and reports `attestation_level: tdx-host-confirmed` with the CPU model, TDX module version, and TPM PCR values. When kata-cc becomes operational, the same script will automatically detect `/dev/tdx_guest` inside the VM and upgrade to `attestation_level: td-enclave` (and to `ita-verified` when a signed Intel Trust Authority token is returned).
 
-The K8s manifests are ready to add `runtimeClassName: kata-cc` — the change was tested and reverted specifically because of this blocker.
+The K8s manifests are ready to add `runtimeClassName: kata-cc` — the change was tested and reverted specifically because of this blocker (kept as a commented line in `tdx-reattest-cronjob.yaml`).
 
 ## Contact
 

@@ -20,7 +20,7 @@
 |8181
 |OPA
 |Doc 1
-|Policy engine — 7 deny-by-default sovereignty policies
+|Policy engine — 8 deny-by-default sovereignty policies
 
 |8080 (OVMS)
 |Sovereign Granite 2B
@@ -81,6 +81,9 @@
 |`data-residency-seasia.rego`
 |Southeast Asia — PDPA cross-border transfer rules
 
+|`data-storage.rego`
+|Encryption at rest and in-jurisdiction storage required
+
 |`model-access.rego`
 |Agent identity required — anonymous access denied
 
@@ -88,7 +91,7 @@
 |AIBOM + in-jurisdiction training + benchmarks required for deployment
 
 |`agent-lifecycle.rego`
-|SPIFFE identity required for agent start/invoke/terminate
+|Identity required for agent start/invoke/terminate (SPIFFE-format identities accepted; cryptographic SPIFFE verification is future work)
 |===
 
 == Ledger Event Types
@@ -123,7 +126,11 @@
 
 |`pipeline.eval.completed`
 |Models
-|model-lifecycle/eval/run.sh
+|model-lifecycle/run-pipeline.sh
+
+|`fabric.evaluation-card.v1`
+|Models
+|model-lifecycle/eval/run_qualification.py
 
 |`model.aibom.registered`
 |Models
@@ -141,6 +148,10 @@
 |Data Governance
 |data-governance/verifier
 
+|`opa.policy.evaluated`
+|Data Governance
+|demo-api/opa-bridge
+
 |`agent.registered`
 |Agent Control
 |agent-control/registrar
@@ -151,13 +162,17 @@
 
 |`router.general.classified`
 |Gateway
-|semantic-router
+|governed-cognitive-loop (GCL adapter; the legacy regex router writes as `semantic-router`)
 
 |`router.sensitive-data.routed_local`
 |Gateway
-|semantic-router
+|governed-cognitive-loop
 
 |`router.injection.blocked`
 |Gateway
-|semantic-router
+|governed-cognitive-loop
+
+|`router.falsification.blocked`
+|Gateway
+|governed-cognitive-loop — an OPA residency violation or an unreachable policy engine (fail closed)
 |===

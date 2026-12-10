@@ -1,6 +1,6 @@
-# Reuse the existing Triforce model cache PVC on dev-cluster-1
-# The Granite 3.2 3B model will be stored alongside the 9 Triforce models
-# If a separate PVC is needed, change claimName in the OVMS deployment
+# Model cache for the sovereign Granite 2B OpenVINO export (conversion job
+# output + OVMS serving). Fresh claim — it does not share a PVC with other
+# workloads; change claimName in the OVMS deployment if you pre-provision one.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

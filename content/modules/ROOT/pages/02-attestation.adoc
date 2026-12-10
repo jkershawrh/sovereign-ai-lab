@@ -21,7 +21,7 @@ Intel TDX (Trust Domain Extensions) creates a cryptographically isolated environ
 |Hardware-isolated enclave for AI workloads
 
 |Intel Trust Authority
-|External attestation service (the only permitted outbound call)
+|External attestation service (the stack's only external attestation dependency)
 
 |Attestation Report
 |Cryptographic proof of hardware integrity
@@ -43,21 +43,30 @@ print(d.get('summary', 'No attestation found'))
 
 == Exercise 2: Run a live attestation
 
-This calls Intel Trust Authority to attest the running trust domain:
+This asks the demo API to re-run the host attestation script:
 
 [source,bash,role="execute",subs=attributes+]
 ----
-curl -sf -X POST {demo_api_url}/api/attestation/refresh | python3 -c "
-import sys, json
-d = json.load(sys.stdin)
-print('Success!' if d.get('success') else 'Failed')
-print(d.get('output', '')[:300])
+curl -s -X POST {demo_api_url}/api/attestation/refresh -o /tmp/attest-refresh.json -w "HTTP %{http_code}\n" && python3 -c "
+import json
+try:
+    d = json.load(open('/tmp/attest-refresh.json'))
+    print('Success!' if d.get('success') else 'Failed')
+    print(str(d.get('output', d.get('detail', '')))[:300])
+except Exception as e:
+    print(f'No JSON response ({e})')
 "
 ----
 
 [NOTE]
 ====
-On non-TDX hardware, this runs in simulation mode. The attestation is recorded in the ledger either way — the difference is whether the TCB status comes from real Intel Trust Authority or is simulated.
+The refresh needs a writable copy of `attest.sh` — it works on a bare-metal host
+running `make up`, but container deployments mount the workspace read-only, so
+the endpoint may report a failure there. That is the honest outcome; the ledger
+and report still hold the attestation evidence from the last host-side run
+(`make attest`). On non-TDX hardware the attestation degrades explicitly:
+the report records the platform-measured evidence level and TCB status instead
+of pretending to a verified quote.
 ====
 
 == Exercise 3: Verify attestation in the ledger
@@ -96,7 +105,7 @@ for chain in d['chains']:
 == Module Summary
 
 * ✓ Understood TDX trust domain architecture
-* ✓ Ran live attestation against Intel Trust Authority
+* ✓ Ran the attestation workflow and read its honest evidence level
 * ✓ Verified attestation recorded in immutable ledger
 * ✓ Confirmed chain integrity for attestation events
 

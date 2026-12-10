@@ -10,7 +10,7 @@
   ],
   "opa_policies": ["data-residency-gulf.rego", "model-promotion.rego", "agent-lifecycle.rego"],
   "recommended_models": [
-    {"name": "Granite 3B", "reason": "Adaptable to Arabic via SDG Hub"},
+    {"name": "Granite 3.2 2B (granite-3.2-sovereign)", "reason": "Adaptable to Arabic via open-weight fine-tuning on the lab's synthetic-data pipeline"},
     {"name": "Llama 3.2", "reason": "Multilingual, open weights"}
   ],
   "key_concern": "TDX provides hardware-level cryptographic proof that data did not leave the national jurisdiction -- a requirement that software-only controls cannot satisfy.",

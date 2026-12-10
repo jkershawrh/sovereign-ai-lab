@@ -4,8 +4,8 @@ Deploys the Sovereign AI Lab on a shared base cluster via the OpenShift Sandbox 
 
 * *Immutable Ledger* -- Tamper-evident hash-chained event store (Rust gRPC + Python REST gateway)
 * *PostgreSQL* -- Ledger storage backend
-* *OPA Policy Engine* -- 7 deny-by-default sovereignty policies (GDPR, Gulf, PDPA, model promotion, agent lifecycle)
-* *OVMS Granite 3.2 2B* -- OpenVINO Model Server serving a sovereign fine-tuned model on CPU
+* *OPA Policy Engine* -- 8 deny-by-default sovereignty policies (GDPR, Gulf, PDPA, storage, model promotion, agent lifecycle)
+* *OVMS Granite 3.2 2B* -- OpenVINO Model Server serving the sovereign base model (INT4) on CPU, with AIBOM provenance and a notarized evaluation gate
 * *Semantic Router* -- Prompt classification, injection detection, and jurisdictional routing
 * *Praxis Gateway* -- AI-aware reverse proxy with filter pipeline
 * *ContextForge* -- MCP/A2A tool federation gateway

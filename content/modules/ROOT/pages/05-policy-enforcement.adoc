@@ -88,7 +88,7 @@ print(f'{len(entries)} policy decisions recorded in the ledger')
 == Module Summary
 
 * ✓ Tested data residency policies (local allowed, foreign denied)
-* ✓ Tested model access control (anonymous denied, SPIFFE allowed)
+* ✓ Tested model access control (anonymous denied, identified agent allowed)
 * ✓ Verified all sovereignty policies loaded in OPA
 * ✓ Confirmed every decision was recorded in the ledger
 

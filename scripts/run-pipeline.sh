@@ -48,7 +48,7 @@ echo "[3/6] Fine-tuning model on sovereign data..."
 (cd model-lifecycle/train && bash run.sh)
 echo "  Training stage complete"
 
-echo "[4/6] Evaluating fine-tuned model..."
+echo "[4/6] Evaluating the served model..."
 # Real qualification first: repeated-trial runs against the served model,
 # producing an eval-cards evaluation card notarized into the ledger. If the
 # model endpoint is unreachable (or validation/notarization fails) we fall

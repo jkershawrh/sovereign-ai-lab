@@ -80,7 +80,7 @@ fi
 TDX_CPU="false"
 if grep -q "tdx_host_platform" /proc/cpuinfo 2>/dev/null; then
   TDX_CPU="true"
-  [ "$ATTESTATION_LEVEL" = "none" ] && ATTESTATION_LEVEL="tdx-host-cpu"
+  [ "$ATTESTATION_LEVEL" = "none" ] && ATTESTATION_LEVEL="tdx-host-confirmed"
   echo "CPU flag: tdx_host_platform confirmed"
 fi
 

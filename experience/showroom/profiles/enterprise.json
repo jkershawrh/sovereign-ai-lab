@@ -11,7 +11,7 @@
   ],
   "opa_policies": ["data-residency.rego", "model-access.rego", "model-promotion.rego", "agent-lifecycle.rego"],
   "recommended_models": [
-    {"name": "Granite 3B", "reason": "Apache 2.0, no usage restrictions, fine-tunable on proprietary data"},
+    {"name": "Granite 3.2 2B (granite-3.2-sovereign)", "reason": "Apache 2.0, no usage restrictions, fine-tunable on proprietary data"},
     {"name": "Llama 3.2", "reason": "Strong performance, open weights, broad ecosystem support"}
   ],
   "key_concern": "When your AI runs on someone else's infrastructure, your prompts, your data, and your model's behavior are subject to their terms of service, their jurisdiction, and their business decisions. Enterprise sovereignty means you control the stack.",

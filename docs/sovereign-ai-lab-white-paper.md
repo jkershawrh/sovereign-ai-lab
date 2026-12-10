@@ -29,7 +29,7 @@ The lab treats sovereignty as a control plane, not a slogan.
 | Capability | Question | Lab Evidence |
 | --- | --- | --- |
 | Possession | Can the operator hold and inspect the model and artifacts? | Open-weight Granite model references, AIBOM, registry metadata |
-| Runtime control | Does inference run in controlled infrastructure? | Local vLLM path and OpenShift/dev-cluster-1 OVMS path |
+| Runtime control | Does inference run in controlled infrastructure? | Local vLLM path and OpenShift (Oberon) OVMS path |
 | Data jurisdiction | Can policy deny disallowed movement or use? | OPA residency policies and jurisdiction profiles |
 | Model provenance | Can the model lifecycle be explained and audited? | Ingest, synth, train, eval, AIBOM, promotion, registry artifacts |
 | Agent governance | Can prompts and tool calls be classified and controlled? | Semantic router, SPIFFE-oriented policy model, Praxis, ContextForge, MCP |
@@ -41,7 +41,7 @@ The lab is organized as seven layers.
 
 ### 1. Hardware Trust
 
-Intel TDX provides the hardware-trust story for the dev-cluster-1 path. In a production deployment, attestation should prove that the workload is running inside an expected trust domain on expected hardware, with expected measurements. The lab can also run in simulation mode, where attestation artifacts are representative rather than cryptographic production evidence.
+Intel TDX provides the hardware-trust story for the Oberon (dev-cluster-1) path. In a production deployment, attestation should prove that the workload is running inside an expected trust domain on expected hardware, with expected measurements. The lab can also run in simulation mode, where attestation artifacts are representative rather than cryptographic production evidence.
 
 ### 2. Platform
 
@@ -54,8 +54,8 @@ The model lifecycle creates and records:
 - jurisdiction-local source documents
 - synthetic QA output
 - training output metadata
-- evaluation results
-- an AI Bill of Materials
+- evaluation results — and, when the pipeline runs against the live stack, a notarized evaluation card (repeated-trial reliability with Wilson intervals, per the eval-cards standard) whose receipt is chained in the ledger
+- an AI Bill of Materials (bound to the evaluation card when one exists)
 - a promotion decision
 - a registry entry
 
@@ -67,11 +67,11 @@ OPA policies implement deny-by-default governance. The lab includes jurisdiction
 
 ### 5. Proof Chain
 
-The ledger provides tamper-evident proof of lifecycle and governance events. The lab records representative events such as ingestion completion, synthetic data generation, training completion, evaluation completion, AIBOM registration, model promotion, and policy decisions. The final proof is not any single event. It is the chain that connects model origin, runtime control, policy enforcement, and user-visible behavior.
+The ledger provides tamper-evident proof of lifecycle and governance events. The lab records representative events such as ingestion completion, synthetic data generation, training completion, evaluation completion, notarized evaluation cards, AIBOM registration, model promotion, and policy decisions. The final proof is not any single event. It is the chain that connects model origin, runtime control, policy enforcement, and user-visible behavior.
 
 ### 6. Agent Control
 
-The semantic router classifies prompts and routes requests. The local path points to vLLM at `/v1/chat/completions`; the OpenShift path points to OpenVINO Model Server at `/v3/chat/completions`. This distinction matters because demo failures often come from mixing local and cluster inference APIs.
+The semantic router classifies prompts and routes requests. The local path points to vLLM at `/v1/chat/completions`; the OpenShift path points to OpenVINO Model Server at `/v3/chat/completions`. This distinction matters because demo failures often come from mixing local and cluster inference APIs. Every routed request also passes an OPA falsification gate (the request's real destination region, defaulting to the configurably local region) which fails closed — if the policy engine is unreachable, the request is rejected rather than allowed.
 
 ### 7. Gateway
 
@@ -94,7 +94,7 @@ The project benchmark file is `model-lifecycle/eval/thresholds.json`. It now def
 
 This is intentionally broader than model quality alone. A sovereign AI gate must include model capability, policy behavior, security posture, provenance completeness, proof-chain integrity, and runtime viability.
 
-In a production program, these gates should be replaced or extended with representative domain datasets, red-team suites, bias and fairness tests, robustness tests, jurisdiction-specific controls, real load testing, and independent reproducibility requirements. The lab benchmark outputs are demo fixtures unless the operator runs the full measurement harness with production datasets.
+In a production program, these gates should be replaced or extended with representative domain datasets, red-team suites, bias and fairness tests, robustness tests, jurisdiction-specific controls, real load testing, and independent reproducibility requirements. Today `sovereign_policy_qa` is measured by the built-in repeated-trial qualification (notarized evaluation card) whenever the pipeline runs against the live stack; the remaining gates are demo fixtures and are labeled as such (`simulated: true`) in `results.json`.
 
 ## Demo and Lab Walkthrough
 
@@ -104,16 +104,17 @@ The recommended demo sequence is:
 2. Deploy the OpenShift path with `NS=sovereign-ai-lab make deploy-cluster`.
 3. Open the frontend route and walk through slides, demo, and lab.
 4. Show attestation as either real TDX evidence or explicitly simulated evidence.
-5. Open the AIBOM and show benchmark gates, provenance hash, and promotion decision.
+5. Open the AIBOM and show benchmark gates, provenance hash, promotion decision — and, when the pipeline ran against the live stack, the notarized evaluation card with its ledger receipt.
 6. Trigger routing and policy examples from the frontend.
 7. Verify the ledger chain and explain why proof after the fact matters.
-8. Use the jurisdiction lab to change the governing perspective.
+8. Use the jurisdiction lab to change the governing perspective — each profile evaluates its own jurisdiction policy package (GDPR adequacy, Gulf localization, PDPA rules), not a generic stand-in.
 
 The local simulation path remains useful:
 
 ```bash
+make seed      # one-time: download the Granite 2B weights vLLM serves
 make up
-make pipeline
+make pipeline  # runs the real qualification + notarized evaluation card
 make verify
 ```
 
@@ -125,7 +126,7 @@ The lab is honest about the boundary between demonstration and production.
 
 | Area | Demo State | Production Expectation |
 | --- | --- | --- |
-| TDX attestation | Real on compatible dev-cluster-1 hardware, simulated elsewhere | Hardware-backed quote verification and policy-bound measurements |
+| TDX attestation | Real on compatible Oberon (dev-cluster-1) hardware, simulated elsewhere | Hardware-backed quote verification and policy-bound measurements |
 | Model training | Placeholder or pre-generated artifact path | Reproducible SFT or adaptation job with signed outputs |
 | Benchmarks | sovereign_policy_qa is measured by a real repeated-trial qualification that emits a notarized evaluation card when the pipeline runs against the live stack; the remaining benchmarks are labeled demo fixtures (`simulated: true`) | Independent benchmark harness, representative datasets, and red-team suites |
 | Ledger | Tamper-evident event chain | Availability, backup, key management, retention, and external audit integration |
@@ -142,7 +143,7 @@ The next phase should focus on repeatability and evidence quality:
 3. Add signed artifact generation for AIBOM, promotion decisions, and registry entries.
 4. Bind OPA policy decisions to attested workload identity.
 5. Add network policy and route exposure profiles for demo, lab, and production modes.
-6. Add CI that runs Python compile checks, frontend build and lint, compose config validation, shell syntax checks, and benchmark threshold checks.
+6. Extend CI further: the repo already runs Python compile checks, the qualification-runner test suite, frontend build + lint, OPA policy tests (39 test rules), shell syntax checks and benchmark threshold checks on every push; still missing is compose config validation.
 7. Create an operator-facing runbook for incident response, benchmark refresh, policy updates, and ledger verification.
 
 ## Conclusion
